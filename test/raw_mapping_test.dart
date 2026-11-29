@@ -20,24 +20,32 @@ Future<List<int>> _collect(Stream<List<int>> stream) async {
 
 void main() {
   test('the package version is the same wherever it is written', () {
-    // `tool/set-version.sh` sets both; this is what fails when one is edited
-    // by hand.
-    final version = RegExp(r'^version: (\S+)$', multiLine: true)
-        .firstMatch(File('pubspec.yaml').readAsStringSync())?[1];
+    // `tool/set-version.sh` sets them all; this is what fails when one is
+    // edited by hand.
+    String? first(String pattern, String path) =>
+        RegExp(
+          pattern,
+          multiLine: true,
+        ).firstMatch(File(path).readAsStringSync())?[1];
+    // The newest released section; an `## Unreleased` one may sit above it.
+    const released = r'^## (?!Unreleased)(\S+)$';
+    const dn = 'packages/nitro_http_dartnative';
 
+    final version = first(r'^version: (\S+)$', 'pubspec.yaml');
     expect(version, isNotNull);
     expect(defaultUserAgent, 'nitro_http/$version');
-    // The newest released section; an `## Unreleased` one may sit above it.
-    final released = RegExp(r'^## (?!Unreleased)(\S+)$', multiLine: true)
-        .firstMatch(File('CHANGELOG.md').readAsStringSync())?[1];
-    expect(released, version);
+    expect(first(released, 'CHANGELOG.md'), version);
+    expect(first(r'^version: (\S+)$', '$dn/pubspec.yaml'), version);
+    expect(first(r'^  nitro_http: (\S+)$', '$dn/pubspec.yaml'), version);
+    expect(first(released, '$dn/CHANGELOG.md'), version);
   });
 
   group('toRawClientConfig', () {
     test('carries every field of a fully populated ClientSettings', () {
-      final headers = HttpHeaders()
-        ..add('X-A', '1')
-        ..add('x-a', '2');
+      final headers =
+          HttpHeaders()
+            ..add('X-A', '1')
+            ..add('x-a', '2');
       final settings = ClientSettings(
         baseUrl: 'https://api.test',
         timeout: const Duration(seconds: 30),
@@ -83,11 +91,10 @@ void main() {
       expect(config.enableCache, isTrue);
       expect(config.userAgent, 'ua/9');
       expect(config.altSvcCachePath, '/tmp/altsvc');
-      expect(
-        config.defaultHeaders.map((h) => '${h.name}=${h.value}'),
-        <String>['X-A=1', 'x-a=2'],
-        reason: 'duplicate default headers must survive the crossing',
-      );
+      expect(config.defaultHeaders.map((h) => '${h.name}=${h.value}'), <String>[
+        'X-A=1',
+        'x-a=2',
+      ], reason: 'duplicate default headers must survive the crossing');
       expect(config.tls.rootCaSource, 1);
       expect(config.proxy.mode, RawProxyMode.socks5);
       expect(config.proxy.url, 'p:1080');
@@ -263,7 +270,10 @@ void main() {
         expect(raw.password, '');
         expect(raw.noProxyHosts, '');
       }
-      expect(toRawProxy(const ProxySettings.system()).mode, RawProxyMode.system);
+      expect(
+        toRawProxy(const ProxySettings.system()).mode,
+        RawProxyMode.system,
+      );
       expect(toRawProxy(const ProxySettings.noProxy()).mode, RawProxyMode.none);
     });
 
@@ -375,10 +385,9 @@ void main() {
     });
 
     test('multipart becomes a stream with a declared length', () async {
-      const body = HttpBody.multipart(
-        <MultipartItem>[MultipartItem.text('a', 'value')],
-        boundary: 'BOUND',
-      );
+      const body = HttpBody.multipart(<MultipartItem>[
+        MultipartItem.text('a', 'value'),
+      ], boundary: 'BOUND');
       final encoded = await encodeBody(body);
 
       expect(encoded.kind, RawBodyKind.streamed);
@@ -393,7 +402,11 @@ void main() {
         <int>[1],
       ]);
       final encoded = await encodeBody(
-        HttpBody.stream(source, contentLength: 1, contentType: 'application/x-x'),
+        HttpBody.stream(
+          source,
+          contentLength: 1,
+          contentType: 'application/x-x',
+        ),
       );
 
       expect(encoded.kind, RawBodyKind.streamed);
@@ -448,11 +461,12 @@ void main() {
     });
 
     test('followRedirects is a tri-state', () {
-      int wire(bool? value) => toRawOptions(
-        RequestOptions(followRedirects: value),
-        reportProgress: false,
-        uploadContentLength: 0,
-      ).followRedirects;
+      int wire(bool? value) =>
+          toRawOptions(
+            RequestOptions(followRedirects: value),
+            reportProgress: false,
+            uploadContentLength: 0,
+          ).followRedirects;
 
       expect(wire(null), -1);
       expect(wire(false), 0);
@@ -502,9 +516,10 @@ void main() {
 
   group('toRawRequest', () {
     test('renders the method, url, headers and body discriminators', () async {
-      final headers = HttpHeaders()
-        ..add('Accept', 'a')
-        ..add('accept', 'b');
+      final headers =
+          HttpHeaders()
+            ..add('Accept', 'a')
+            ..add('accept', 'b');
       final request = HttpRequest(
         url: Uri.parse('https://example.com/x?q=1'),
         method: HttpMethod.post,
@@ -524,10 +539,10 @@ void main() {
       expect(raw.method, RawMethod.post);
       expect(raw.customMethod, '');
       expect(raw.url, 'https://example.com/x?q=1');
-      expect(
-        raw.headers.map((h) => '${h.name}: ${h.value}'),
-        <String>['Accept: a', 'accept: b'],
-      );
+      expect(raw.headers.map((h) => '${h.name}: ${h.value}'), <String>[
+        'Accept: a',
+        'accept: b',
+      ]);
       expect(raw.bodyKind, RawBodyKind.bytes);
       expect(raw.bodyFilePath, '');
       expect(raw.options.uploadContentLength, 2);
@@ -535,24 +550,27 @@ void main() {
       expect(raw.options.reportProgress, isTrue);
     });
 
-    test('a custom method carries its token, and other methods do not', () async {
-      final body = await encodeBody(null);
-      final custom = toRawRequest(
-        requestId: 1,
-        request: HttpRequest(
-          url: Uri.parse('https://a.test/'),
-          method: HttpMethod.custom,
-          customMethod: 'PURGE',
-        ),
-        headers: HttpHeaders(),
-        body: body,
-        reportProgress: false,
-      );
+    test(
+      'a custom method carries its token, and other methods do not',
+      () async {
+        final body = await encodeBody(null);
+        final custom = toRawRequest(
+          requestId: 1,
+          request: HttpRequest(
+            url: Uri.parse('https://a.test/'),
+            method: HttpMethod.custom,
+            customMethod: 'PURGE',
+          ),
+          headers: HttpHeaders(),
+          body: body,
+          reportProgress: false,
+        );
 
-      expect(custom.method, RawMethod.custom);
-      expect(custom.customMethod, 'PURGE');
-      expect(custom.options.uploadContentLength, kInherit);
-    });
+        expect(custom.method, RawMethod.custom);
+        expect(custom.customMethod, 'PURGE');
+        expect(custom.options.uploadContentLength, kInherit);
+      },
+    );
 
     test('a file body sends the path and an inherit length', () async {
       final raw = toRawRequest(
@@ -593,142 +611,169 @@ void main() {
     // instead of silently falling into whatever the switch does with it.
     final expectations = <RawErrorKind, void Function(NitroHttpException)>{
       RawErrorKind.cancelled: (e) => expect(e, isA<NitroHttpCancelException>()),
-      RawErrorKind.timeoutConnect: (e) => expect(
-        e,
-        isA<NitroHttpTimeoutException>().having(
-          (x) => x.stage,
-          'stage',
-          TimeoutStage.connect,
-        ),
-      ),
-      RawErrorKind.timeoutRequest: (e) => expect(
-        e,
-        isA<NitroHttpTimeoutException>().having(
-          (x) => x.stage,
-          'stage',
-          TimeoutStage.request,
-        ),
-      ),
-      RawErrorKind.timeoutIdle: (e) => expect(
-        e,
-        isA<NitroHttpTimeoutException>().having(
-          (x) => x.stage,
-          'stage',
-          TimeoutStage.idle,
-        ),
-      ),
-      RawErrorKind.dnsFailure: (e) => expect(
-        e,
-        isA<NitroHttpConnectionException>().having(
-          (x) => x.failure,
-          'failure',
-          ConnectionFailure.dns,
-        ),
-      ),
-      RawErrorKind.connectionRefused: (e) => expect(
-        e,
-        isA<NitroHttpConnectionException>().having(
-          (x) => x.failure,
-          'failure',
-          ConnectionFailure.refused,
-        ),
-      ),
-      RawErrorKind.connectionReset: (e) => expect(
-        e,
-        isA<NitroHttpConnectionException>().having(
-          (x) => x.failure,
-          'failure',
-          ConnectionFailure.reset,
-        ),
-      ),
-      RawErrorKind.connectionFailed: (e) => expect(
-        e,
-        isA<NitroHttpConnectionException>().having(
-          (x) => x.failure,
-          'failure',
-          ConnectionFailure.failed,
-        ),
-      ),
-      RawErrorKind.proxyFailure: (e) => expect(
-        e,
-        isA<NitroHttpConnectionException>().having(
-          (x) => x.failure,
-          'failure',
-          ConnectionFailure.proxy,
-        ),
-      ),
-      RawErrorKind.unsupportedScheme: (e) => expect(
-        e,
-        isA<NitroHttpConnectionException>().having(
-          (x) => x.failure,
-          'failure',
-          ConnectionFailure.unsupportedScheme,
-        ),
-      ),
-      RawErrorKind.sendFailure: (e) => expect(
-        e,
-        isA<NitroHttpConnectionException>().having(
-          (x) => x.failure,
-          'failure',
-          ConnectionFailure.send,
-        ),
-      ),
-      RawErrorKind.receiveFailure: (e) => expect(
-        e,
-        isA<NitroHttpConnectionException>().having(
-          (x) => x.failure,
-          'failure',
-          ConnectionFailure.receive,
-        ),
-      ),
+      RawErrorKind.timeoutConnect:
+          (e) => expect(
+            e,
+            isA<NitroHttpTimeoutException>().having(
+              (x) => x.stage,
+              'stage',
+              TimeoutStage.connect,
+            ),
+          ),
+      RawErrorKind.timeoutRequest:
+          (e) => expect(
+            e,
+            isA<NitroHttpTimeoutException>().having(
+              (x) => x.stage,
+              'stage',
+              TimeoutStage.request,
+            ),
+          ),
+      RawErrorKind.timeoutIdle:
+          (e) => expect(
+            e,
+            isA<NitroHttpTimeoutException>().having(
+              (x) => x.stage,
+              'stage',
+              TimeoutStage.idle,
+            ),
+          ),
+      RawErrorKind.dnsFailure:
+          (e) => expect(
+            e,
+            isA<NitroHttpConnectionException>().having(
+              (x) => x.failure,
+              'failure',
+              ConnectionFailure.dns,
+            ),
+          ),
+      RawErrorKind.connectionRefused:
+          (e) => expect(
+            e,
+            isA<NitroHttpConnectionException>().having(
+              (x) => x.failure,
+              'failure',
+              ConnectionFailure.refused,
+            ),
+          ),
+      RawErrorKind.connectionReset:
+          (e) => expect(
+            e,
+            isA<NitroHttpConnectionException>().having(
+              (x) => x.failure,
+              'failure',
+              ConnectionFailure.reset,
+            ),
+          ),
+      RawErrorKind.connectionFailed:
+          (e) => expect(
+            e,
+            isA<NitroHttpConnectionException>().having(
+              (x) => x.failure,
+              'failure',
+              ConnectionFailure.failed,
+            ),
+          ),
+      RawErrorKind.proxyFailure:
+          (e) => expect(
+            e,
+            isA<NitroHttpConnectionException>().having(
+              (x) => x.failure,
+              'failure',
+              ConnectionFailure.proxy,
+            ),
+          ),
+      RawErrorKind.unsupportedScheme:
+          (e) => expect(
+            e,
+            isA<NitroHttpConnectionException>().having(
+              (x) => x.failure,
+              'failure',
+              ConnectionFailure.unsupportedScheme,
+            ),
+          ),
+      RawErrorKind.sendFailure:
+          (e) => expect(
+            e,
+            isA<NitroHttpConnectionException>().having(
+              (x) => x.failure,
+              'failure',
+              ConnectionFailure.send,
+            ),
+          ),
+      RawErrorKind.receiveFailure:
+          (e) => expect(
+            e,
+            isA<NitroHttpConnectionException>().having(
+              (x) => x.failure,
+              'failure',
+              ConnectionFailure.receive,
+            ),
+          ),
       // A handshake that never reached a certificate is NOT a certificate
       // failure: no shared version or cipher is a different problem with a
       // different fix, and conflating them sends the reader to the wrong place.
       RawErrorKind.tlsHandshake: (e) => expect(e, isA<NitroHttpTlsException>()),
-      RawErrorKind.certificateInvalid: (e) => expect(
-        e,
-        isA<NitroHttpCertificateException>()
-            .having((x) => x.isPinMismatch, 'isPinMismatch', false)
-            .having((x) => x.isClientAuthFailure, 'isClientAuthFailure', false),
-      ),
-      RawErrorKind.certificatePinMismatch: (e) => expect(
-        e,
-        isA<NitroHttpCertificateException>()
-            .having((x) => x.isPinMismatch, 'isPinMismatch', true)
-            .having((x) => x.isClientAuthFailure, 'isClientAuthFailure', false),
-      ),
-      RawErrorKind.certificateClientAuth: (e) => expect(
-        e,
-        isA<NitroHttpCertificateException>()
-            .having((x) => x.isPinMismatch, 'isPinMismatch', false)
-            .having((x) => x.isClientAuthFailure, 'isClientAuthFailure', true),
-      ),
+      RawErrorKind.certificateInvalid:
+          (e) => expect(
+            e,
+            isA<NitroHttpCertificateException>()
+                .having((x) => x.isPinMismatch, 'isPinMismatch', false)
+                .having(
+                  (x) => x.isClientAuthFailure,
+                  'isClientAuthFailure',
+                  false,
+                ),
+          ),
+      RawErrorKind.certificatePinMismatch:
+          (e) => expect(
+            e,
+            isA<NitroHttpCertificateException>()
+                .having((x) => x.isPinMismatch, 'isPinMismatch', true)
+                .having(
+                  (x) => x.isClientAuthFailure,
+                  'isClientAuthFailure',
+                  false,
+                ),
+          ),
+      RawErrorKind.certificateClientAuth:
+          (e) => expect(
+            e,
+            isA<NitroHttpCertificateException>()
+                .having((x) => x.isPinMismatch, 'isPinMismatch', false)
+                .having(
+                  (x) => x.isClientAuthFailure,
+                  'isClientAuthFailure',
+                  true,
+                ),
+          ),
       // `redirectCount` is the hops actually followed, which this table does
       // not supply — it used to be filled with the engine error code, so a
       // caller reading it got a CURLcode dressed up as a hop count.
-      RawErrorKind.tooManyRedirects: (e) => expect(
-        e,
-        isA<NitroHttpRedirectException>().having(
-          (x) => x.redirectCount,
-          'redirectCount',
-          0,
-        ),
-      ),
-      RawErrorKind.protocolError: (e) =>
-          expect(e, isA<NitroHttpProtocolException>()),
-      RawErrorKind.decompressionFailure: (e) =>
-          expect(e, isA<NitroHttpDecodingException>()),
-      RawErrorKind.responseTooLarge: (e) =>
-          expect(e, isA<NitroHttpResponseTooLargeException>()),
-      RawErrorKind.cacheMiss: (e) =>
-          expect(e, isA<NitroHttpCacheMissException>()),
+      RawErrorKind.tooManyRedirects:
+          (e) => expect(
+            e,
+            isA<NitroHttpRedirectException>().having(
+              (x) => x.redirectCount,
+              'redirectCount',
+              0,
+            ),
+          ),
+      RawErrorKind.protocolError:
+          (e) => expect(e, isA<NitroHttpProtocolException>()),
+      RawErrorKind.decompressionFailure:
+          (e) => expect(e, isA<NitroHttpDecodingException>()),
+      RawErrorKind.responseTooLarge:
+          (e) => expect(e, isA<NitroHttpResponseTooLargeException>()),
+      RawErrorKind.cacheMiss:
+          (e) => expect(e, isA<NitroHttpCacheMissException>()),
       RawErrorKind.io: (e) => expect(e, isA<NitroHttpUnknownException>()),
-      RawErrorKind.engineError: (e) =>
-          expect(e, isA<NitroHttpUnknownException>()),
+      RawErrorKind.engineError:
+          (e) => expect(e, isA<NitroHttpUnknownException>()),
       // Settings the engine refused: a programming error, not a transient
       // fault, so it must not read as "unknown" and invite a retry.
-      RawErrorKind.badRequest: (e) =>
-          expect(e, isA<NitroHttpConfigurationException>()),
+      RawErrorKind.badRequest:
+          (e) => expect(e, isA<NitroHttpConfigurationException>()),
       RawErrorKind.unknown: (e) => expect(e, isA<NitroHttpUnknownException>()),
     };
 
@@ -748,7 +793,8 @@ void main() {
 
     test('none is a programming error, not a failure', () {
       expect(
-        () => mapError(kind: RawErrorKind.none, message: '', engineErrorCode: 0),
+        () =>
+            mapError(kind: RawErrorKind.none, message: '', engineErrorCode: 0),
         throwsStateError,
       );
     });

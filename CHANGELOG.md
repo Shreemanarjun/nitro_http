@@ -1,3 +1,11 @@
+## 0.8.2
+
+### Changed
+
+* Upgraded to `nitro` 0.9.2. The bridge's worker threads now start only as
+  queued work needs them (still at most 4), not all at once on the first async
+  call. That makes the first request after launch faster. No API change.
+
 ## 0.8.1
 
 ### Fixed

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
-# Sets the package version in the two places that state it: pubspec.yaml and
-# the default user agent. test/raw_mapping_test.dart fails when they, or the
-# first CHANGELOG.md heading, disagree.
+# Sets the package version everywhere it is stated: pubspec.yaml, the default
+# user agent, and packages/nitro_http_dartnative (its version and its exact
+# nitro_http pin). test/raw_mapping_test.dart fails when they, or the first
+# CHANGELOG.md heading of either package, disagree.
 #
 #   tool/set-version.sh 0.0.8
 set -euo pipefail
@@ -14,8 +15,13 @@ version="${1:?usage: tool/set-version.sh <version>}"
 
 sed -i.bak -E "s/^version: .*/version: $version/" pubspec.yaml
 sed -i.bak -E "s#'nitro_http/[^']*'#'nitro_http/$version'#" lib/src/internal/raw_mapping.dart
-rm -f pubspec.yaml.bak lib/src/internal/raw_mapping.dart.bak
+dn=packages/nitro_http_dartnative
+sed -i.bak -E "s/^version: .*/version: $version/; s/^  nitro_http: .*/  nitro_http: $version/" $dn/pubspec.yaml
+sed -i.bak -E "s/\(.* → \`nitro_http\` [^)]*\)/($version → \`nitro_http\` $version)/" $dn/README.md
+rm -f pubspec.yaml.bak lib/src/internal/raw_mapping.dart.bak $dn/pubspec.yaml.bak $dn/README.md.bak
 
-echo "version $version: pubspec.yaml, lib/src/internal/raw_mapping.dart"
-grep -q "^## $version\$" CHANGELOG.md ||
-  echo "CHANGELOG.md has no '## $version' heading yet — add one before releasing."
+echo "version $version: pubspec.yaml, lib/src/internal/raw_mapping.dart, $dn"
+for changelog in CHANGELOG.md $dn/CHANGELOG.md; do
+  grep -q "^## $version\$" $changelog ||
+    echo "$changelog has no '## $version' heading yet — add one before releasing."
+done

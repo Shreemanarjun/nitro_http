@@ -1,3 +1,8 @@
+## 0.8.2
+
+* Ships [nitro_http 0.8.2](https://pub.dev/packages/nitro_http/changelog):
+  nitro 0.9.2, so the first request after launch is faster.
+
 ## 0.0.8
 
 * First release on dartpub.dev. Re-exports

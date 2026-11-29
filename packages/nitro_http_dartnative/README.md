@@ -12,7 +12,7 @@ there. It exists so the package can be found and installed from dartpub.dev.
 |---|---|
 | Platforms | Android, iOS |
 | DartNative | 1.10.0 or newer |
-| Version | Always the same as the `nitro_http` it ships (0.8.2 → `nitro_http` 0.8.2) |
+| Version | Always the same as the `nitro_http` it ships (0.0.9 → `nitro_http` 0.0.9) |
 
 ## Install
 

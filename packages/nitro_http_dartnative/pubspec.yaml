@@ -1,6 +1,6 @@
 name: nitro_http_dartnative
 description: A fast HTTP client for DartNative backed by a native libcurl C++ engine over Nitro FFI, with HTTP/1.1, HTTP/2, HTTP/3, streaming and WebSockets.
-version: 0.8.2
+version: 0.0.9
 homepage: https://github.com/Shreemanarjun/nitro_http/tree/main/packages/nitro_http_dartnative
 repository: https://github.com/Shreemanarjun/nitro_http
 issue_tracker: https://github.com/Shreemanarjun/nitro_http/issues
@@ -25,7 +25,7 @@ environment:
 
 dependencies:
   # Pinned: this package's version always equals the nitro_http it ships.
-  nitro_http: 0.8.2
+  nitro_http: 0.0.9
 
 dev_dependencies:
   test: ^1.25.0

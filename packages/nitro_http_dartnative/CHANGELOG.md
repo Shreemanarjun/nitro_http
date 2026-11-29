@@ -1,6 +1,6 @@
-## 0.8.2
+## 0.0.9
 
-* Ships [nitro_http 0.8.2](https://pub.dev/packages/nitro_http/changelog):
+* Ships [nitro_http 0.0.9](https://pub.dev/packages/nitro_http/changelog):
   nitro 0.9.2, so the first request after launch is faster.
 
 ## 0.0.8

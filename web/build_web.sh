@@ -8,7 +8,7 @@
 #
 # Records the generated bridge each module was built against; `nitrogen doctor`
 # warns when a bridge has been regenerated since this script was written.
-# NITRO_BRIDGE_CHECKSUM nitro_http ff23fdf8dd839c04
+# NITRO_BRIDGE_CHECKSUM nitro_http eca79b9f7a48f623
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

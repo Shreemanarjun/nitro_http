@@ -53,9 +53,10 @@ class RetryPolicy {
       HttpResponse? response,
       NitroHttpException? error,
       int attempt,
-    )? shouldRetry,
+    )?
+    shouldRetry,
     FutureOr<HttpRequest?> Function(HttpRequest request, int attempt)?
-        beforeRetry,
+    beforeRetry,
     Random? random,
     this.baseDelay = const Duration(milliseconds: 200),
     this.maxDelay = const Duration(seconds: 30),
@@ -90,10 +91,16 @@ class RetryPolicy {
   final Duration Function(int attempt)? _delay;
 
   /// Replaces the default transient-failure rule; parameter `shouldRetry`.
-  final bool Function(HttpResponse? response, NitroHttpException? error, int attempt)? _shouldRetry;
+  final bool Function(
+    HttpResponse? response,
+    NitroHttpException? error,
+    int attempt,
+  )?
+  _shouldRetry;
 
   /// Runs between attempts; constructor parameter `beforeRetry`.
-  final FutureOr<HttpRequest?> Function(HttpRequest request, int attempt)? _beforeRetry;
+  final FutureOr<HttpRequest?> Function(HttpRequest request, int attempt)?
+  _beforeRetry;
 
   /// Jitter source; constructor parameter `random`.
   final Random? _random;
@@ -109,7 +116,11 @@ class RetryPolicy {
   ///
   /// [maxRetries] is a hard cap checked before any custom predicate runs, so a
   /// user rule can narrow the default behaviour but never exceed the budget.
-  bool shouldRetry(HttpResponse? response, NitroHttpException? error, int attempt) {
+  bool shouldRetry(
+    HttpResponse? response,
+    NitroHttpException? error,
+    int attempt,
+  ) {
     if (attempt >= maxRetries) return false;
     final custom = _shouldRetry;
     if (custom != null) return custom(response, error, attempt);
@@ -127,15 +138,18 @@ class RetryPolicy {
   ///
   /// Never retries a [NitroHttpCancelException]: a cancelled request stays
   /// cancelled, and resurrecting it would defeat the cancel token.
-  static bool isRetryableByDefault(HttpResponse? response, NitroHttpException? error) {
+  static bool isRetryableByDefault(
+    HttpResponse? response,
+    NitroHttpException? error,
+  ) {
     if (error != null) {
       return switch (error) {
         NitroHttpCancelException() => false,
         NitroHttpTimeoutException() => true,
         NitroHttpConnectionException(:final failure) =>
           failure != ConnectionFailure.unsupportedScheme,
-        NitroHttpStatusCodeException(:final statusCode) =>
-          retryableStatusCodes.contains(statusCode),
+        NitroHttpStatusCodeException(:final statusCode) => retryableStatusCodes
+            .contains(statusCode),
         // Everything below is a permanent failure of this request: a rejected
         // certificate, a handshake with no shared version or cipher, a
         // configuration the engine refused, a redirect loop, a malformed reply,
@@ -156,7 +170,9 @@ class RetryPolicy {
         NitroHttpUnknownException() => false,
       };
     }
-    if (response != null) return retryableStatusCodes.contains(response.statusCode);
+    if (response != null) {
+      return retryableStatusCodes.contains(response.statusCode);
+    }
     return false;
   }
 
@@ -171,7 +187,11 @@ class RetryPolicy {
   /// Full jitter rather than the cap itself because a fleet of clients that
   /// backs off by the same amount retries in the same instant and re-creates
   /// the thundering herd it was backing off from.
-  Duration delayFor(int attempt, {HttpResponse? response, NitroHttpException? error}) {
+  Duration delayFor(
+    int attempt, {
+    HttpResponse? response,
+    NitroHttpException? error,
+  }) {
     if (respectRetryAfter) {
       final hinted = _retryAfterOf(response, error);
       if (hinted != null) {
@@ -197,7 +217,9 @@ class RetryPolicy {
   Duration _exponentialWithJitter(int attempt) {
     final cap = _cappedBackoff(attempt);
     final random = _random ?? _sharedRandom;
-    return Duration(microseconds: (cap.inMicroseconds * random.nextDouble()).round());
+    return Duration(
+      microseconds: (cap.inMicroseconds * random.nextDouble()).round(),
+    );
   }
 
   /// `baseDelay * 2^attempt`, saturating at [maxDelay].
@@ -216,7 +238,8 @@ class RetryPolicy {
   }
 
   Duration? _retryAfterOf(HttpResponse? response, NitroHttpException? error) {
-    final headers = response?.headers ??
+    final headers =
+        response?.headers ??
         (error is NitroHttpStatusCodeException ? error.headers : null);
     final value = headers?['retry-after'];
     if (value == null) return null;
@@ -244,24 +267,30 @@ class RetryInterceptor extends Interceptor {
   RetryInterceptor({
     int maxRetries = 3,
     Duration Function(int attempt)? delay,
-    bool Function(HttpResponse? response, NitroHttpException? error, int attempt)? shouldRetry,
-    FutureOr<HttpRequest?> Function(HttpRequest request, int attempt)? beforeRetry,
+    bool Function(
+      HttpResponse? response,
+      NitroHttpException? error,
+      int attempt,
+    )?
+    shouldRetry,
+    FutureOr<HttpRequest?> Function(HttpRequest request, int attempt)?
+    beforeRetry,
     Future<void> Function(Duration duration)? sleep,
     Random? random,
     Duration baseDelay = const Duration(milliseconds: 200),
     Duration maxDelay = const Duration(seconds: 30),
     bool respectRetryAfter = true,
-  })  : policy = RetryPolicy(
-          maxRetries: maxRetries,
-          delay: delay,
-          shouldRetry: shouldRetry,
-          beforeRetry: beforeRetry,
-          random: random,
-          baseDelay: baseDelay,
-          maxDelay: maxDelay,
-          respectRetryAfter: respectRetryAfter,
-        ),
-        _sleep = sleep ?? _realSleep;
+  }) : policy = RetryPolicy(
+         maxRetries: maxRetries,
+         delay: delay,
+         shouldRetry: shouldRetry,
+         beforeRetry: beforeRetry,
+         random: random,
+         baseDelay: baseDelay,
+         maxDelay: maxDelay,
+         respectRetryAfter: respectRetryAfter,
+       ),
+       _sleep = sleep ?? _realSleep;
 
   /// Creates an interceptor around an already-built [policy].
   RetryInterceptor.withPolicy(
@@ -330,7 +359,8 @@ class RetryInterceptor extends Interceptor {
     return delta.isNegative ? Duration.zero : delta;
   }
 
-  static Future<void> _realSleep(Duration duration) => Future<void>.delayed(duration);
+  static Future<void> _realSleep(Duration duration) =>
+      Future<void>.delayed(duration);
 
   static final RegExp _deltaSeconds = RegExp(r'^\d+$');
 
@@ -367,7 +397,10 @@ class RetryInterceptor extends Interceptor {
     final shortYear = int.tryParse(date[2]);
     if (shortYear == null) return null;
     // RFC 6265 §5.1.1's window: a two-digit year below 70 is 21st century.
-    final year = date[2].length <= 2 ? (shortYear < 70 ? 2000 + shortYear : 1900 + shortYear) : shortYear;
+    final year =
+        date[2].length <= 2
+            ? (shortYear < 70 ? 2000 + shortYear : 1900 + shortYear)
+            : shortYear;
     return _assemble(date[0], date[1], '$year', parts[1]);
   }
 
@@ -378,10 +411,17 @@ class RetryInterceptor extends Interceptor {
     return _assemble(parts[2], parts[1], parts[4], parts[3]);
   }
 
-  static List<String> _words(String value) =>
-      value.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList(growable: false);
+  static List<String> _words(String value) => value
+      .split(RegExp(r'\s+'))
+      .where((word) => word.isNotEmpty)
+      .toList(growable: false);
 
-  static DateTime? _assemble(String day, String month, String year, String time) {
+  static DateTime? _assemble(
+    String day,
+    String month,
+    String year,
+    String time,
+  ) {
     final d = int.tryParse(day);
     final m = _months[month.toLowerCase()];
     final y = int.tryParse(year);

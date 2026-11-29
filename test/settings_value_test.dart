@@ -88,31 +88,43 @@ void main() {
         base.hashCode,
         const ManualProxySettings(ProxyKind.http, 'p.test:8080').hashCode,
       );
-      expect(base, isNot(const ManualProxySettings(ProxyKind.socks5, 'p.test:8080')));
-      expect(base, isNot(const ManualProxySettings(ProxyKind.http, 'other:8080')));
       expect(
         base,
-        isNot(const ManualProxySettings(
-          ProxyKind.http,
-          'p.test:8080',
-          username: 'u',
-        )),
+        isNot(const ManualProxySettings(ProxyKind.socks5, 'p.test:8080')),
       );
       expect(
         base,
-        isNot(const ManualProxySettings(
-          ProxyKind.http,
-          'p.test:8080',
-          password: 'p',
-        )),
+        isNot(const ManualProxySettings(ProxyKind.http, 'other:8080')),
       );
       expect(
         base,
-        isNot(const ManualProxySettings(
-          ProxyKind.http,
-          'p.test:8080',
-          noProxy: 'x',
-        )),
+        isNot(
+          const ManualProxySettings(
+            ProxyKind.http,
+            'p.test:8080',
+            username: 'u',
+          ),
+        ),
+      );
+      expect(
+        base,
+        isNot(
+          const ManualProxySettings(
+            ProxyKind.http,
+            'p.test:8080',
+            password: 'p',
+          ),
+        ),
+      );
+      expect(
+        base,
+        isNot(
+          const ManualProxySettings(
+            ProxyKind.http,
+            'p.test:8080',
+            noProxy: 'x',
+          ),
+        ),
       );
       expect(base, isNot(const SystemProxySettings()));
     });
@@ -125,7 +137,10 @@ void main() {
         const SystemDnsSettings().hashCode,
         const SystemDnsSettings().hashCode,
       );
-      expect(const SystemDnsSettings(), isNot(const DohDnsSettings('https://d')));
+      expect(
+        const SystemDnsSettings(),
+        isNot(const DohDnsSettings('https://d')),
+      );
       expect(const SystemDnsSettings(), isNot(Object()));
       expect(const SystemDnsSettings().toString(), 'DnsSettings.system()');
     });
@@ -186,14 +201,17 @@ void main() {
       expect(five.maxRedirects, 5);
     });
 
-    test('none compares equal to any other none variant and allows no hops', () {
-      expect(const NoRedirects(), const RedirectSettings.none());
-      expect(const NoRedirects().hashCode, const NoRedirects().hashCode);
-      expect(const NoRedirects(), isNot(const FollowRedirects()));
-      expect(const NoRedirects(), isNot(Object()));
-      expect(const NoRedirects().toString(), 'RedirectSettings.none()');
-      expect(const NoRedirects().maxRedirects, 0);
-    });
+    test(
+      'none compares equal to any other none variant and allows no hops',
+      () {
+        expect(const NoRedirects(), const RedirectSettings.none());
+        expect(const NoRedirects().hashCode, const NoRedirects().hashCode);
+        expect(const NoRedirects(), isNot(const FollowRedirects()));
+        expect(const NoRedirects(), isNot(Object()));
+        expect(const NoRedirects().toString(), 'RedirectSettings.none()');
+        expect(const NoRedirects().maxRedirects, 0);
+      },
+    );
   });
 
   test('PoolSettings.toString reports every limit', () {
@@ -289,7 +307,11 @@ void main() {
           isNot(base.hashCode),
           reason: '$name is missing from hashCode',
         );
-        expect(changed, changed.copyWith(), reason: '$name is lost by copyWith');
+        expect(
+          changed,
+          changed.copyWith(),
+          reason: '$name is lost by copyWith',
+        );
       }
     });
 
@@ -303,7 +325,11 @@ void main() {
       );
       expect(ReferrerPolicy.unsafeUrl.wireName, 'unsafe-url');
       for (final policy in ReferrerPolicy.values) {
-        expect(policy.wireName, matches(RegExp(r'^[a-z-]+$')), reason: '$policy');
+        expect(
+          policy.wireName,
+          matches(RegExp(r'^[a-z-]+$')),
+          reason: '$policy',
+        );
       }
     });
 
@@ -322,9 +348,10 @@ void main() {
     test('a header collection differing in size is unequal', () {
       final one = ClientSettings(headers: HttpHeaders()..set('x-a', '1'));
       final two = ClientSettings(
-        headers: HttpHeaders()
-          ..set('x-a', '1')
-          ..set('x-b', '2'),
+        headers:
+            HttpHeaders()
+              ..set('x-a', '1')
+              ..set('x-b', '2'),
       );
 
       expect(one, isNot(two));

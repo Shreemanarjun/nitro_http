@@ -65,10 +65,7 @@ void main() {
     });
 
     test('is not empty once a real phase is recorded', () {
-      expect(
-        _timings(total: const Duration(milliseconds: 1)).isEmpty,
-        isFalse,
-      );
+      expect(_timings(total: const Duration(milliseconds: 1)).isEmpty, isFalse);
       expect(
         _timings(firstByte: const Duration(milliseconds: 1)).isEmpty,
         isFalse,
@@ -142,15 +139,16 @@ void main() {
       });
 
       test('renders every phase when all are set', () {
-        final rendered = _timings(
-          queue: const Duration(microseconds: 100),
-          dns: const Duration(microseconds: 200),
-          connect: const Duration(microseconds: 300),
-          tls: const Duration(microseconds: 400),
-          firstByte: const Duration(microseconds: 500),
-          redirect: const Duration(microseconds: 600),
-          total: const Duration(microseconds: 700),
-        ).toString();
+        final rendered =
+            _timings(
+              queue: const Duration(microseconds: 100),
+              dns: const Duration(microseconds: 200),
+              connect: const Duration(microseconds: 300),
+              tls: const Duration(microseconds: 400),
+              firstByte: const Duration(microseconds: 500),
+              redirect: const Duration(microseconds: 600),
+              total: const Duration(microseconds: 700),
+            ).toString();
 
         for (final phase in [
           'queue',
@@ -362,8 +360,10 @@ void main() {
       // 'é' and not the U+FFFD the byte decoder would substitute.
       final bytes = latin1.encode('{"x":"é"}');
       expect(
-        jsonBytesWith('application/json; charset=iso-8859-1', bytes)
-            .bodyToJson(),
+        jsonBytesWith(
+          'application/json; charset=iso-8859-1',
+          bytes,
+        ).bodyToJson(),
         {'x': 'é'},
       );
     });

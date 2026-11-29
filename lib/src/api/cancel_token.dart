@@ -110,7 +110,8 @@ class CancelToken {
   }
 
   @override
-  String toString() => _isCancelled
-      ? 'CancelToken(cancelled${_reason == null ? '' : ': $_reason'})'
-      : 'CancelToken(active)';
+  String toString() =>
+      _isCancelled
+          ? 'CancelToken(cancelled${_reason == null ? '' : ': $_reason'})'
+          : 'CancelToken(active)';
 }

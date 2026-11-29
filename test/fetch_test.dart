@@ -114,10 +114,7 @@ void main() {
 
       final sent = executor.bufferedRequests.last.request;
       expect(sent.url, contains('q=1'));
-      expect(
-        sent.headers.any((h) => h.name.toLowerCase() == 'x-test'),
-        isTrue,
-      );
+      expect(sent.headers.any((h) => h.name.toLowerCase() == 'x-test'), isTrue);
       expect(sent.options.maxRedirects, 7);
     });
 
@@ -313,10 +310,11 @@ void main() {
   });
 
   test('a 1 KiB body round-trips through the static verbs', () async {
-    executor.onSendBuffered = (_, _) => rawResponse(
-      body: Uint8List.fromList(List.filled(1024, 0x41)),
-      headers: const [RawHeader(name: 'content-type', value: 'text/plain')],
-    );
+    executor.onSendBuffered =
+        (_, _) => rawResponse(
+          body: Uint8List.fromList(List.filled(1024, 0x41)),
+          headers: const [RawHeader(name: 'content-type', value: 'text/plain')],
+        );
 
     final response = await NitroHttp.get('/bytes/1024');
 

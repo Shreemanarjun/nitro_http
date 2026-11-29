@@ -97,37 +97,40 @@ void main() {
       expect(executor.disposeCount, 1);
     });
 
-    test('a successful handshake exposes the negotiated protocol and headers', () async {
-      executor.handshake = rawHandshake(
-        protocol: 'chat.v2',
-        headers: const <RawHeader>[
-          RawHeader(name: 'X-Session', value: 'abc'),
-        ],
-      );
+    test(
+      'a successful handshake exposes the negotiated protocol and headers',
+      () async {
+        executor.handshake = rawHandshake(
+          protocol: 'chat.v2',
+          headers: const <RawHeader>[
+            RawHeader(name: 'X-Session', value: 'abc'),
+          ],
+        );
 
-      final socket = await connect(
-        protocols: const <String>['chat.v1', 'chat.v2'],
-        headers: HttpHeaders()..add('Origin', 'https://app.test'),
-        pingInterval: const Duration(seconds: 20),
-        maxFrameBytes: 4096,
-      );
+        final socket = await connect(
+          protocols: const <String>['chat.v1', 'chat.v2'],
+          headers: HttpHeaders()..add('Origin', 'https://app.test'),
+          pingInterval: const Duration(seconds: 20),
+          maxFrameBytes: 4096,
+        );
 
-      expect(socket.protocol, 'chat.v2');
-      expect(socket.handshakeStatusCode, 101);
-      expect(socket.handshakeHeaders['x-session'], 'abc');
+        expect(socket.protocol, 'chat.v2');
+        expect(socket.handshakeStatusCode, 101);
+        expect(socket.handshakeHeaders['x-session'], 'abc');
 
-      final config = executor.configs.single;
-      expect(config.url, 'wss://example.com/ws');
-      expect(config.protocols, <String>['chat.v1', 'chat.v2']);
-      expect(config.headers.single.name, 'Origin');
-      expect(config.headers.single.value, 'https://app.test');
-      expect(config.pingIntervalMs, 20000);
-      expect(config.maxFrameBytes, 4096);
-      expect(config.connectTimeoutMs, 30000);
+        final config = executor.configs.single;
+        expect(config.url, 'wss://example.com/ws');
+        expect(config.protocols, <String>['chat.v1', 'chat.v2']);
+        expect(config.headers.single.name, 'Origin');
+        expect(config.headers.single.value, 'https://app.test');
+        expect(config.pingIntervalMs, 20000);
+        expect(config.maxFrameBytes, 4096);
+        expect(config.connectTimeoutMs, 30000);
 
-      demux.push(wsCloseFrame(socketId, 1000, ''));
-      await socket.events.drain<void>();
-    });
+        demux.push(wsCloseFrame(socketId, 1000, ''));
+        await socket.events.drain<void>();
+      },
+    );
   });
 
   group('inbound frames', () {
@@ -159,19 +162,26 @@ void main() {
       ]);
     });
 
-    test('a close frame decodes the big-endian code and closes the stream', () async {
-      final socket = await connect();
-      final events = socket.events.toList();
+    test(
+      'a close frame decodes the big-endian code and closes the stream',
+      () async {
+        final socket = await connect();
+        final events = socket.events.toList();
 
-      // 0x0F 0xA1 == 4001.
-      demux.push(
-        wsFrame(socketId, WsOpcode.close, <int>[0x0f, 0xa1, ...utf8.encode('done')]),
-      );
+        // 0x0F 0xA1 == 4001.
+        demux.push(
+          wsFrame(socketId, WsOpcode.close, <int>[
+            0x0f,
+            0xa1,
+            ...utf8.encode('done'),
+          ]),
+        );
 
-      expect(await events, <WebSocketEvent>[CloseReceived(4001, 'done')]);
-      expect(demux.released, <int>[socketId]);
-      expect(executor.disposeCount, 1);
-    });
+        expect(await events, <WebSocketEvent>[CloseReceived(4001, 'done')]);
+        expect(demux.released, <int>[socketId]);
+        expect(executor.disposeCount, 1);
+      },
+    );
 
     test('a close frame shorter than two bytes reports 1005', () async {
       final socket = await connect();
@@ -190,7 +200,9 @@ void main() {
         wsFrame(socketId, WsOpcode.transportError, utf8.encode('socket died')),
       );
 
-      expect(await events, <WebSocketEvent>[CloseReceived(1006, 'socket died')]);
+      expect(await events, <WebSocketEvent>[
+        CloseReceived(1006, 'socket died'),
+      ]);
     });
 
     test('the frame stream ending is also an abnormal closure', () async {
@@ -228,94 +240,111 @@ void main() {
   });
 
   group('frame credits', () {
-    test('grants the initial window, tops up per batch, and releases at the end', () async {
-      final socket = await connect();
-      final events = socket.events.toList();
+    test(
+      'grants the initial window, tops up per batch, and releases at the end',
+      () async {
+        final socket = await connect();
+        final events = socket.events.toList();
 
-      expect(executor.credits, <FrameCredit>[
-        (frameCount: kFrameCredits, ackedFrames: 0),
-      ]);
+        expect(executor.credits, <FrameCredit>[
+          (frameCount: kFrameCredits, ackedFrames: 0),
+        ]);
 
-      for (var i = 0; i < kFrameCreditBatch; i++) {
-        demux.push(wsFrame(socketId, WsOpcode.text, <int>[i]));
-      }
-      await pumpEventQueue();
+        for (var i = 0; i < kFrameCreditBatch; i++) {
+          demux.push(wsFrame(socketId, WsOpcode.text, <int>[i]));
+        }
+        await pumpEventQueue();
 
-      expect(executor.credits, <FrameCredit>[
-        (frameCount: kFrameCredits, ackedFrames: 0),
-        (frameCount: kFrameCreditBatch, ackedFrames: kFrameCreditBatch),
-      ]);
+        expect(executor.credits, <FrameCredit>[
+          (frameCount: kFrameCredits, ackedFrames: 0),
+          (frameCount: kFrameCreditBatch, ackedFrames: kFrameCreditBatch),
+        ]);
 
-      demux.push(wsCloseFrame(socketId, 1000, ''));
-      await events;
+        demux.push(wsCloseFrame(socketId, 1000, ''));
+        await events;
 
-      expect(executor.credits.last, (
-        frameCount: 0,
-        ackedFrames: kFrameCreditBatch + 1,
-      ));
-    });
+        expect(executor.credits.last, (
+          frameCount: 0,
+          ackedFrames: kFrameCreditBatch + 1,
+        ));
+      },
+    );
   });
 
   group('outbound', () {
-    test('sendText and sendBytes reach the engine with the right opcodes', () async {
-      final socket = await connect()
-        ..sendText('hi')
-        ..sendBytes(Uint8List.fromList(<int>[7]))
-        ..ping(Uint8List.fromList(<int>[9]));
+    test(
+      'sendText and sendBytes reach the engine with the right opcodes',
+      () async {
+        final socket =
+            await connect()
+              ..sendText('hi')
+              ..sendBytes(Uint8List.fromList(<int>[7]))
+              ..ping(Uint8List.fromList(<int>[9]));
 
-      // Compared as WIRE values, not enum members: what the engine receives is
-      // an int, and this pins that we put the RFC 6455 numbers on it.
-      expect(executor.sent.map((f) => f.opcode), <int>[
-        WsOpcode.text.wire,
-        WsOpcode.binary.wire,
-        WsOpcode.ping.wire,
-      ]);
-      expect(<int>[
-        WsOpcode.text.wire,
-        WsOpcode.binary.wire,
-        WsOpcode.ping.wire,
-      ], <int>[1, 2, 9]);
-      expect(utf8.decode(executor.sent.first.payload), 'hi');
-      expect(executor.sent[1].payload, <int>[7]);
-      expect(executor.sent[2].payload, <int>[9]);
+        // Compared as WIRE values, not enum members: what the engine receives is
+        // an int, and this pins that we put the RFC 6455 numbers on it.
+        expect(executor.sent.map((f) => f.opcode), <int>[
+          WsOpcode.text.wire,
+          WsOpcode.binary.wire,
+          WsOpcode.ping.wire,
+        ]);
+        expect(
+          <int>[WsOpcode.text.wire, WsOpcode.binary.wire, WsOpcode.ping.wire],
+          <int>[1, 2, 9],
+        );
+        expect(utf8.decode(executor.sent.first.payload), 'hi');
+        expect(executor.sent[1].payload, <int>[7]);
+        expect(executor.sent[2].payload, <int>[9]);
 
-      final events = socket.events.toList();
-      demux.push(wsCloseFrame(socketId, 1000, ''));
-      await events;
-    });
+        final events = socket.events.toList();
+        demux.push(wsCloseFrame(socketId, 1000, ''));
+        await events;
+      },
+    );
 
-    test('sending after the peer closed throws WebSocketConnectionClosed', () async {
-      final socket = await connect();
-      final events = socket.events.toList();
+    test(
+      'sending after the peer closed throws WebSocketConnectionClosed',
+      () async {
+        final socket = await connect();
+        final events = socket.events.toList();
 
-      demux.push(wsCloseFrame(socketId, 1000, ''));
-      await events;
+        demux.push(wsCloseFrame(socketId, 1000, ''));
+        await events;
 
-      expect(() => socket.sendText('x'), throwsA(isA<WebSocketConnectionClosed>()));
-      expect(
-        () => socket.sendBytes(Uint8List(0)),
-        throwsA(isA<WebSocketConnectionClosed>()),
-      );
-      expect(() => socket.ping(), throwsA(isA<WebSocketConnectionClosed>()));
-      await expectLater(
-        socket.close(),
-        throwsA(isA<WebSocketConnectionClosed>()),
-      );
-    });
+        expect(
+          () => socket.sendText('x'),
+          throwsA(isA<WebSocketConnectionClosed>()),
+        );
+        expect(
+          () => socket.sendBytes(Uint8List(0)),
+          throwsA(isA<WebSocketConnectionClosed>()),
+        );
+        expect(() => socket.ping(), throwsA(isA<WebSocketConnectionClosed>()));
+        await expectLater(
+          socket.close(),
+          throwsA(isA<WebSocketConnectionClosed>()),
+        );
+      },
+    );
 
-    test('close sends the code and completes on the peer close frame', () async {
-      final socket = await connect();
-      final events = socket.events.toList();
+    test(
+      'close sends the code and completes on the peer close frame',
+      () async {
+        final socket = await connect();
+        final events = socket.events.toList();
 
-      final closing = socket.close(3001, 'going away');
-      expect(executor.closes.single, (code: 3001, reason: 'going away'));
+        final closing = socket.close(3001, 'going away');
+        expect(executor.closes.single, (code: 3001, reason: 'going away'));
 
-      // The engine echoes the peer's close frame, which resolves the future.
-      demux.push(wsCloseFrame(socketId, 3001, 'going away'));
-      await closing;
+        // The engine echoes the peer's close frame, which resolves the future.
+        demux.push(wsCloseFrame(socketId, 3001, 'going away'));
+        await closing;
 
-      expect(await events, <WebSocketEvent>[CloseReceived(3001, 'going away')]);
-    });
+        expect(await events, <WebSocketEvent>[
+          CloseReceived(3001, 'going away'),
+        ]);
+      },
+    );
 
     test('close defaults to 1000 with an empty reason', () async {
       final socket = await connect();

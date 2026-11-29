@@ -39,7 +39,6 @@ NitroHttpStatusCodeException _statusFailure(int code, {HttpHeaders? headers}) =>
       request: fakeRequest(),
     );
 
-
 void main() {
   group('backoff schedule', () {
     test('produces the exact jittered sequence for a fixed Random', () {
@@ -110,7 +109,14 @@ void main() {
           reason: 'status $code as an exception',
         );
       }
-      expect(RetryPolicy.retryableStatusCodes, <int>{408, 429, 500, 502, 503, 504});
+      expect(RetryPolicy.retryableStatusCodes, <int>{
+        408,
+        429,
+        500,
+        502,
+        503,
+        504,
+      });
     });
 
     test('is false for permanent status codes', () {
@@ -155,8 +161,9 @@ void main() {
       );
       // Even with a permissive custom rule, the default helper stays false.
       final permissive = RetryPolicy(
-        shouldRetry: (response, error, attempt) =>
-            RetryPolicy.isRetryableByDefault(response, error),
+        shouldRetry:
+            (response, error, attempt) =>
+                RetryPolicy.isRetryableByDefault(response, error),
       );
       expect(
         permissive.shouldRetry(null, NitroHttpCancelException(), 0),
@@ -165,7 +172,10 @@ void main() {
     });
 
     test('is false for an unclassified failure and for no signal at all', () {
-      expect(policy.shouldRetry(null, NitroHttpProtocolException(), 0), isFalse);
+      expect(
+        policy.shouldRetry(null, NitroHttpProtocolException(), 0),
+        isFalse,
+      );
       expect(policy.shouldRetry(null, null, 0), isFalse);
     });
 
@@ -187,7 +197,10 @@ void main() {
 
   group('parseRetryAfter', () {
     test('reads delta-seconds', () {
-      expect(RetryInterceptor.parseRetryAfter('120'), const Duration(seconds: 120));
+      expect(
+        RetryInterceptor.parseRetryAfter('120'),
+        const Duration(seconds: 120),
+      );
       expect(RetryInterceptor.parseRetryAfter('  0 '), Duration.zero);
     });
 
@@ -233,8 +246,14 @@ void main() {
       expect(RetryInterceptor.parseRetryAfter('   '), isNull);
       expect(RetryInterceptor.parseRetryAfter('soon'), isNull);
       expect(RetryInterceptor.parseRetryAfter('-5'), isNull);
-      expect(RetryInterceptor.parseRetryAfter('Wed, 99 Xxx 2015 07:28:00 GMT'), isNull);
-      expect(RetryInterceptor.parseRetryAfter('Wed, 21 Oct 2015 07:28 GMT'), isNull);
+      expect(
+        RetryInterceptor.parseRetryAfter('Wed, 99 Xxx 2015 07:28:00 GMT'),
+        isNull,
+      );
+      expect(
+        RetryInterceptor.parseRetryAfter('Wed, 21 Oct 2015 07:28 GMT'),
+        isNull,
+      );
     });
   });
 
@@ -381,8 +400,9 @@ void main() {
       final interceptor = RetryInterceptor(
         sleep: clock.sleep,
         delay: (_) => Duration.zero,
-        beforeRetry: (request, attempt) =>
-            request.copyWith(url: Uri.parse('https://retry.test/$attempt')),
+        beforeRetry:
+            (request, attempt) =>
+                request.copyWith(url: Uri.parse('https://retry.test/$attempt')),
       );
 
       final next = await interceptor.nextAttempt(
@@ -394,46 +414,55 @@ void main() {
       expect(next!.url.toString(), 'https://retry.test/0');
     });
 
-    test('beforeRetry returning null aborts the retry before sleeping', () async {
-      final clock = _Clock();
-      final interceptor = RetryInterceptor(
-        sleep: clock.sleep,
-        delay: (_) => const Duration(seconds: 9),
-        beforeRetry: (_, _) => null,
-      );
+    test(
+      'beforeRetry returning null aborts the retry before sleeping',
+      () async {
+        final clock = _Clock();
+        final interceptor = RetryInterceptor(
+          sleep: clock.sleep,
+          delay: (_) => const Duration(seconds: 9),
+          beforeRetry: (_, _) => null,
+        );
 
-      expect(
+        expect(
+          await interceptor.nextAttempt(
+            fakeRequest(),
+            attempt: 0,
+            response: fakeTextResponse(status: 500),
+          ),
+          isNull,
+        );
+        expect(clock.slept, isEmpty);
+        expect(interceptor.retriesPerformed, 0);
+      },
+    );
+
+    test(
+      'withPolicy reuses an already-built policy and the injected clock',
+      () async {
+        final clock = _Clock();
+        final policy = RetryPolicy(
+          maxRetries: 1,
+          random: _SeqRandom(<double>[1]),
+          baseDelay: const Duration(milliseconds: 50),
+        );
+        final interceptor = RetryInterceptor.withPolicy(
+          policy,
+          sleep: clock.sleep,
+        );
+
+        expect(interceptor.policy, same(policy));
         await interceptor.nextAttempt(
           fakeRequest(),
           attempt: 0,
-          response: fakeTextResponse(status: 500),
-        ),
-        isNull,
-      );
-      expect(clock.slept, isEmpty);
-      expect(interceptor.retriesPerformed, 0);
-    });
+          error: NitroHttpTimeoutException(stage: TimeoutStage.request),
+        );
+        expect(clock.slept, <Duration>[const Duration(milliseconds: 50)]);
 
-    test('withPolicy reuses an already-built policy and the injected clock', () async {
-      final clock = _Clock();
-      final policy = RetryPolicy(
-        maxRetries: 1,
-        random: _SeqRandom(<double>[1]),
-        baseDelay: const Duration(milliseconds: 50),
-      );
-      final interceptor = RetryInterceptor.withPolicy(policy, sleep: clock.sleep);
-
-      expect(interceptor.policy, same(policy));
-      await interceptor.nextAttempt(
-        fakeRequest(),
-        attempt: 0,
-        error: NitroHttpTimeoutException(stage: TimeoutStage.request),
-      );
-      expect(clock.slept, <Duration>[const Duration(milliseconds: 50)]);
-
-      await interceptor.wait(const Duration(seconds: 3));
-      expect(clock.slept.last, const Duration(seconds: 3));
-    });
+        await interceptor.wait(const Duration(seconds: 3));
+        expect(clock.slept.last, const Duration(seconds: 3));
+      },
+    );
   });
 
   test('the interceptor hooks stay pass-throughs', () async {

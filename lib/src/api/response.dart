@@ -90,7 +90,9 @@ class HttpTimings {
       if (redirect != Duration.zero) 'redirect ${_ms(redirect)}',
       if (total != Duration.zero) 'total ${_ms(total)}',
     ];
-    return parts.isEmpty ? 'HttpTimings(none)' : 'HttpTimings(${parts.join(', ')})';
+    return parts.isEmpty
+        ? 'HttpTimings(none)'
+        : 'HttpTimings(${parts.join(', ')})';
   }
 
   static String _ms(Duration d) =>
@@ -310,8 +312,9 @@ final class HttpStreamResponse extends HttpResponse {
 /// UTF-16 `String` — about 30% faster and one large allocation lighter on a
 /// JSON body. Lenient on malformed UTF-8 to match [_decodeText]: a stray bad
 /// byte becomes U+FFFD rather than throwing before the JSON parser is reached.
-final Converter<List<int>, Object?> _jsonFromUtf8 =
-    const Utf8Decoder(allowMalformed: true).fuse(const JsonDecoder());
+final Converter<List<int>, Object?> _jsonFromUtf8 = const Utf8Decoder(
+  allowMalformed: true,
+).fuse(const JsonDecoder());
 
 /// Decodes [bytes] using the charset named in [contentType].
 ///

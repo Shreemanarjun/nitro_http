@@ -18,7 +18,6 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:nitro_http/nitro_http.dart';
 
-
 String? _locateLibrary() {
   final override = Platform.environment['NITRO_HTTP_DYLIB'];
   if (override != null && File(override).existsSync()) return override;
@@ -117,7 +116,9 @@ class _Origin {
       } else if (path == '/stall') {
         // Answers, then goes quiet: the total timeout would not fire in time,
         // so this isolates the idle deadline.
-        response..statusCode = 200..headers.contentType = ContentType.binary;
+        response
+          ..statusCode = 200
+          ..headers.contentType = ContentType.binary;
         response.add([1]);
         await response.flush();
         await Future<void>.delayed(const Duration(seconds: 8));
@@ -125,8 +126,9 @@ class _Origin {
         response
           ..statusCode = 200
           ..headers.contentType = ContentType.json
-          ..write(jsonEncode(
-              {'ae': request.headers.value('accept-encoding') ?? ''}));
+          ..write(
+            jsonEncode({'ae': request.headers.value('accept-encoding') ?? ''}),
+          );
       } else if (WebSocketTransformer.isUpgradeRequest(request)) {
         final socket = await WebSocketTransformer.upgrade(request);
         socket.listen(socket.add, onError: (_) {}, onDone: () {});
@@ -149,15 +151,16 @@ class _Origin {
           ..add(Uint8List(n));
       } else if (path.startsWith('/slow')) {
         await Future<void>.delayed(const Duration(milliseconds: 120));
-        response..statusCode = 200..write('ok');
+        response
+          ..statusCode = 200
+          ..write('ok');
       } else {
         response
           ..statusCode = 200
           ..headers.contentType = ContentType.json
-          ..write(jsonEncode({
-            'host': request.headers.value('host'),
-            'path': path,
-          }));
+          ..write(
+            jsonEncode({'host': request.headers.value('host'), 'path': path}),
+          );
       }
       await response.close();
       origin.live--;
@@ -170,12 +173,14 @@ class _Origin {
 
 void main() {
   final libraryPath = _locateLibrary();
-  final skipReason = libraryPath == null
-      ? 'native library not built — run: cmake -S src -B build/lib && '
-            'cmake --build build/lib'
-      : null;
+  final skipReason =
+      libraryPath == null
+          ? 'native library not built — run: cmake -S src -B build/lib && '
+              'cmake --build build/lib'
+          : null;
 
-  final netSkip = skipReason ??
+  final netSkip =
+      skipReason ??
       (Platform.environment['NITRO_HTTP_NO_NETWORK_TESTS'] == '1'
           ? 'NITRO_HTTP_NO_NETWORK_TESTS=1'
           : null);
@@ -223,8 +228,11 @@ void main() {
       expect(res.body, 'via-proxy');
       expect(proxy.hits, 1, reason: 'the proxy must have seen the request');
       expect(origin.hits, 0, reason: 'the origin must have been bypassed');
-      expect(proxy.absoluteUris.single, contains('${origin.port}/direct'),
-          reason: 'a proxied request carries an absolute URI');
+      expect(
+        proxy.absoluteUris.single,
+        contains('${origin.port}/direct'),
+        reason: 'a proxied request carries an absolute URI',
+      );
     }, skip: skipReason);
 
     test('ProxySettings.noProxy() goes direct', () async {
@@ -279,14 +287,14 @@ void main() {
       client = NitroHttpClient(
         settings: ClientSettings(
           timeout: const Duration(seconds: 15),
-          dnsSettings: DnsSettings.static(
-            {'nitro-http.invalid': const ['127.0.0.1']},
-            port: origin.port,
-          ),
+          dnsSettings: DnsSettings.static({
+            'nitro-http.invalid': const ['127.0.0.1'],
+          }, port: origin.port),
         ),
       );
-      final res =
-          await client!.get('http://nitro-http.invalid:${origin.port}/dns');
+      final res = await client!.get(
+        'http://nitro-http.invalid:${origin.port}/dns',
+      );
 
       expect(res.statusCode, 200);
       expect(origin.hits, 1);
@@ -312,7 +320,9 @@ void main() {
         client = NitroHttpClient(
           settings: const ClientSettings(
             timeout: Duration(seconds: 25),
-            dnsSettings: DnsSettings.doh('https://cloudflare-dns.com/dns-query'),
+            dnsSettings: DnsSettings.doh(
+              'https://cloudflare-dns.com/dns-query',
+            ),
           ),
         );
         final res = await client!.get('https://example.com/');
@@ -335,8 +345,11 @@ void main() {
           settings: const ClientSettings(timeout: Duration(seconds: 25)),
         );
         final res = await client!.get('https://cloudflare-quic.com/');
-        expect(res.version, isNot(HttpVersion.http11),
-            reason: 'ALPN should have upgraded this connection');
+        expect(
+          res.version,
+          isNot(HttpVersion.http11),
+          reason: 'ALPN should have upgraded this connection',
+        );
       });
     }, skip: netSkip);
 
@@ -349,8 +362,11 @@ void main() {
           ),
         );
         final res = await client!.get('https://cloudflare-quic.com/');
-        expect(res.version, HttpVersion.http11,
-            reason: 'the preference must override ALPN');
+        expect(
+          res.version,
+          HttpVersion.http11,
+          reason: 'the preference must override ALPN',
+        );
       });
     }, skip: netSkip);
 
@@ -368,8 +384,11 @@ void main() {
         );
         final res = await client!.get('https://cloudflare-quic.com/');
         expect(res.statusCode, 200);
-        expect(res.version, HttpVersion.http3,
-            reason: 'cloudflare-quic.com advertises h3');
+        expect(
+          res.version,
+          HttpVersion.http3,
+          reason: 'cloudflare-quic.com advertises h3',
+        );
       });
     }, skip: netSkip);
   });
@@ -468,7 +487,10 @@ void main() {
           timeout: Duration(seconds: 30),
           // Deliberately looser per-host than global, so only the global cap
           // can produce the observed ceiling.
-          poolSettings: PoolSettings(maxConnections: 1, maxConnectionsPerHost: 8),
+          poolSettings: PoolSettings(
+            maxConnections: 1,
+            maxConnectionsPerHost: 8,
+          ),
         ),
       );
       origin.peakConcurrent = 0;
@@ -544,71 +566,89 @@ void main() {
       await (streamed as HttpStreamResponse).body.drain<void>();
     }, skip: skipReason);
 
-    test('maxHold emits a part-full chunk instead of waiting for it to fill',
-        () async {
-      // A raw socket, not HttpServer: dart:io buffers a fixed-length response
-      // until close, which would hide the early bytes from the client entirely
-      // and make this test pass for the wrong reason.
-      final stall = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(stall.close);
-      stall.listen((socket) async {
-        await socket.first;
-        socket.add('HTTP/1.1 200 OK\r\nContent-Length: 2100\r\n\r\n'.codeUnits);
-        socket.add(Uint8List(100));
-        await socket.flush();
-        await Future<void>.delayed(const Duration(milliseconds: 1200));
-        socket.add(Uint8List(2000));
-        await socket.flush();
-        await socket.close();
-      });
-
-      // 100 bytes arrive at once and the rest 1200 ms later. The batch is 1 MiB,
-      // so only maxHold can decide whether those bytes come out on their own or
-      // wait for the remainder.
-      Future<({int firstMs, int chunks})> firstChunkMs(Duration hold) async {
-        final c = NitroHttpClient(
-          settings: ClientSettings(
-            timeout: const Duration(seconds: 30),
-            streamChunks: StreamChunkSettings.fixed(
-              1024 * 1024,
-              minContentLength: 0,
-              maxHold: hold,
-            ),
-          ),
-        );
-        try {
-          final watch = Stopwatch()..start();
-          final r = await c.requestStream(
-            HttpMethod.get,
-            'http://127.0.0.1:${stall.port}/',
+    test(
+      'maxHold emits a part-full chunk instead of waiting for it to fill',
+      () async {
+        // A raw socket, not HttpServer: dart:io buffers a fixed-length response
+        // until close, which would hide the early bytes from the client entirely
+        // and make this test pass for the wrong reason.
+        final stall = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(stall.close);
+        stall.listen((socket) async {
+          await socket.first;
+          socket.add(
+            'HTTP/1.1 200 OK\r\nContent-Length: 2100\r\n\r\n'.codeUnits,
           );
-          var elapsed = -1, seen = 0, chunks = 0;
-          await for (final chunk in r.body) {
-            if (elapsed < 0) elapsed = watch.elapsedMilliseconds;
-            seen += chunk.length;
-            chunks++;
+          socket.add(Uint8List(100));
+          await socket.flush();
+          await Future<void>.delayed(const Duration(milliseconds: 1200));
+          socket.add(Uint8List(2000));
+          await socket.flush();
+          await socket.close();
+        });
+
+        // 100 bytes arrive at once and the rest 1200 ms later. The batch is 1 MiB,
+        // so only maxHold can decide whether those bytes come out on their own or
+        // wait for the remainder.
+        Future<({int firstMs, int chunks})> firstChunkMs(Duration hold) async {
+          final c = NitroHttpClient(
+            settings: ClientSettings(
+              timeout: const Duration(seconds: 30),
+              streamChunks: StreamChunkSettings.fixed(
+                1024 * 1024,
+                minContentLength: 0,
+                maxHold: hold,
+              ),
+            ),
+          );
+          try {
+            final watch = Stopwatch()..start();
+            final r = await c.requestStream(
+              HttpMethod.get,
+              'http://127.0.0.1:${stall.port}/',
+            );
+            var elapsed = -1, seen = 0, chunks = 0;
+            await for (final chunk in r.body) {
+              if (elapsed < 0) elapsed = watch.elapsedMilliseconds;
+              seen += chunk.length;
+              chunks++;
+            }
+            expect(seen, 2100, reason: 'lost bytes with maxHold $hold');
+            return (firstMs: elapsed, chunks: chunks);
+          } finally {
+            c.dispose();
           }
-          expect(seen, 2100, reason: 'lost bytes with maxHold $hold');
-          return (firstMs: elapsed, chunks: chunks);
-        } finally {
-          c.dispose();
         }
-      }
 
-      final short = await firstChunkMs(const Duration(milliseconds: 50));
-      final long = await firstChunkMs(const Duration(seconds: 5));
+        final short = await firstChunkMs(const Duration(milliseconds: 50));
+        final long = await firstChunkMs(const Duration(seconds: 5));
 
-      // The hold has to be released by the clock: no further block arrives to
-      // notice the chunk ageing, which is what made this silently do nothing.
-      expect(short.firstMs, lessThan(600),
-          reason: 'a 50 ms hold should release the part-full chunk long before '
-              'the stall ends (got ${short.firstMs}ms)');
-      expect(short.chunks, 2);
-      expect(long.firstMs, greaterThan(1000),
-          reason: 'a 5 s hold should keep it across the stall '
-              '(got ${long.firstMs}ms)');
-      expect(long.chunks, 1, reason: 'the whole body should arrive coalesced');
-    }, timeout: const Timeout(Duration(seconds: 60)), skip: skipReason);
+        // The hold has to be released by the clock: no further block arrives to
+        // notice the chunk ageing, which is what made this silently do nothing.
+        expect(
+          short.firstMs,
+          lessThan(600),
+          reason:
+              'a 50 ms hold should release the part-full chunk long before '
+              'the stall ends (got ${short.firstMs}ms)',
+        );
+        expect(short.chunks, 2);
+        expect(
+          long.firstMs,
+          greaterThan(1000),
+          reason:
+              'a 5 s hold should keep it across the stall '
+              '(got ${long.firstMs}ms)',
+        );
+        expect(
+          long.chunks,
+          1,
+          reason: 'the whole body should arrive coalesced',
+        );
+      },
+      timeout: const Timeout(Duration(seconds: 60)),
+      skip: skipReason,
+    );
 
     test('minContentLength decides whether a body batches at all', () async {
       // Same 1 MiB body and the same 64 KiB batch both times; only the
@@ -660,39 +700,55 @@ void main() {
       // transfers, so demanding an exact match between them re-introduces the
       // precision the range above exists to avoid. What matters is that zero
       // batches at all — read as "unset" it would land near `unbatched`.
-      expect(always, inInclusiveRange(14, 18),
-          reason: 'a zero threshold must batch, as 512 KiB does');
-      expect(unbatched, greaterThan(batched),
-          reason: 'a body under the threshold should stream as it arrives');
+      expect(
+        always,
+        inInclusiveRange(14, 18),
+        reason: 'a zero threshold must batch, as 512 KiB does',
+      );
+      expect(
+        unbatched,
+        greaterThan(batched),
+        reason: 'a body under the threshold should stream as it arrives',
+      );
     }, skip: skipReason);
 
-    test('maxLifetime retires a pooled connection once it is old enough',
-        () async {
-      // Two requests either side of a 1 s lifetime. A reused socket keeps its
-      // ephemeral port, so a second port is the pool having opened a new one.
-      Future<int> portsAcross(Duration lifetime) async {
-        origin.clientPorts.clear();
-        final c = NitroHttpClient(
-          settings: ClientSettings(
-            timeout: const Duration(seconds: 20),
-            poolSettings: PoolSettings(maxLifetime: lifetime),
-          ),
-        );
-        try {
-          await c.get('http://127.0.0.1:${origin.port}/plain');
-          await Future<void>.delayed(const Duration(milliseconds: 1400));
-          await c.get('http://127.0.0.1:${origin.port}/plain');
-          return origin.clientPorts.length;
-        } finally {
-          c.dispose();
+    test(
+      'maxLifetime retires a pooled connection once it is old enough',
+      () async {
+        // Two requests either side of a 1 s lifetime. A reused socket keeps its
+        // ephemeral port, so a second port is the pool having opened a new one.
+        Future<int> portsAcross(Duration lifetime) async {
+          origin.clientPorts.clear();
+          final c = NitroHttpClient(
+            settings: ClientSettings(
+              timeout: const Duration(seconds: 20),
+              poolSettings: PoolSettings(maxLifetime: lifetime),
+            ),
+          );
+          try {
+            await c.get('http://127.0.0.1:${origin.port}/plain');
+            await Future<void>.delayed(const Duration(milliseconds: 1400));
+            await c.get('http://127.0.0.1:${origin.port}/plain');
+            return origin.clientPorts.length;
+          } finally {
+            c.dispose();
+          }
         }
-      }
 
-      expect(await portsAcross(const Duration(seconds: 1)), 2,
-          reason: 'a connection older than maxLifetime must not be reused');
-      expect(await portsAcross(const Duration(minutes: 10)), 1,
-          reason: 'a young connection should still be reused');
-    }, timeout: const Timeout(Duration(seconds: 60)), skip: skipReason);
+        expect(
+          await portsAcross(const Duration(seconds: 1)),
+          2,
+          reason: 'a connection older than maxLifetime must not be reused',
+        );
+        expect(
+          await portsAcross(const Duration(minutes: 10)),
+          1,
+          reason: 'a young connection should still be reused',
+        );
+      },
+      timeout: const Timeout(Duration(seconds: 60)),
+      skip: skipReason,
+    );
 
     test('a SOCKS5 proxy is routed through, not bypassed', () async {
       // Port 1 accepts nothing. If the setting were ignored the request would
@@ -762,16 +818,17 @@ void main() {
       // maxHold is pinned high on the batching modes for the same reason as in
       // the minContentLength test: this asserts exact counts, so only the size
       // threshold may decide when a chunk is emitted.
-      for (final entry in {
-        'immediate': const StreamChunkSettings.immediate(),
-        'fixed64k': const StreamChunkSettings.fixed(
-          64 * 1024,
-          maxHold: Duration(minutes: 1),
-        ),
-        'adaptive': const StreamChunkSettings.adaptive(
-          maxHold: Duration(minutes: 1),
-        ),
-      }.entries) {
+      for (final entry
+          in {
+            'immediate': const StreamChunkSettings.immediate(),
+            'fixed64k': const StreamChunkSettings.fixed(
+              64 * 1024,
+              maxHold: Duration(minutes: 1),
+            ),
+            'adaptive': const StreamChunkSettings.adaptive(
+              maxHold: Duration(minutes: 1),
+            ),
+          }.entries) {
         final c = NitroHttpClient(
           settings: ClientSettings(
             timeout: const Duration(seconds: 30),
@@ -780,7 +837,9 @@ void main() {
         );
         try {
           final r = await c.requestStream(
-              HttpMethod.get, 'http://127.0.0.1:${origin.port}/big/$size');
+            HttpMethod.get,
+            'http://127.0.0.1:${origin.port}/big/$size',
+          );
           var chunks = 0, bytes = 0;
           await for (final ch in r.body) {
             chunks++;
@@ -816,8 +875,11 @@ void main() {
         final withAuth = NitroHttpClient(
           settings: ClientSettings(
             timeout: const Duration(seconds: 15),
-            proxySettings: ProxySettings.http('127.0.0.1:${proxy.port}',
-                username: 'u', password: 'p'),
+            proxySettings: ProxySettings.http(
+              '127.0.0.1:${proxy.port}',
+              username: 'u',
+              password: 'p',
+            ),
           ),
         );
         try {
@@ -828,8 +890,11 @@ void main() {
         } finally {
           withAuth.dispose();
         }
-        expect(proxy.proxyAuth, isNotEmpty,
-            reason: 'no Proxy-Authorization header reached the proxy');
+        expect(
+          proxy.proxyAuth,
+          isNotEmpty,
+          reason: 'no Proxy-Authorization header reached the proxy',
+        );
 
         // socks5Hostname at a dead port must fail rather than go direct.
         final socks = NitroHttpClient(
@@ -865,8 +930,11 @@ void main() {
       await client!.get('http://127.0.0.1:${origin.port}/setcookie');
       client!.dispose();
       client = null;
-      expect(File(path).existsSync(), isTrue,
-          reason: 'the jar must be flushed on dispose');
+      expect(
+        File(path).existsSync(),
+        isTrue,
+        reason: 'the jar must be flushed on dispose',
+      );
     }, skip: skipReason);
   });
 
@@ -907,7 +975,10 @@ void main() {
             throwOnStatusCode: false,
           ),
         );
-        expect((await client!.get('https://tls-v1-2.badssl.com:1012/')).statusCode, 200);
+        expect(
+          (await client!.get('https://tls-v1-2.badssl.com:1012/')).statusCode,
+          200,
+        );
       });
     }, skip: netSkip);
   });
@@ -940,10 +1011,16 @@ void main() {
           await Future<void>.delayed(const Duration(milliseconds: 40));
         }
 
-        expect(file.existsSync(), isTrue,
-            reason: 'the Alt-Svc cache was never written');
-        expect(file.readAsStringSync(), contains('h3'),
-            reason: 'the advertised h3 endpoint should be recorded');
+        expect(
+          file.existsSync(),
+          isTrue,
+          reason: 'the Alt-Svc cache was never written',
+        );
+        expect(
+          file.readAsStringSync(),
+          contains('h3'),
+          reason: 'the advertised h3 endpoint should be recorded',
+        );
       });
     }, skip: netSkip);
   });

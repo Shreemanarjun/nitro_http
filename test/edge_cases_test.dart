@@ -9,10 +9,10 @@ import 'package:nitro_http/nitro_http.dart';
 /// must keep its body, a server that lies about how much it will send, and user
 /// data reaching a header.
 void main() {
-
   const dylib = 'build/lib/libnitro_http.dylib';
   final available = File(dylib).existsSync();
-  final skipReason = available ? null : 'build the engine first: tool/build-cpp.sh';
+  final skipReason =
+      available ? null : 'build the engine first: tool/build-cpp.sh';
 
   late HttpServer server;
   late String base;
@@ -70,12 +70,13 @@ void main() {
     if (available) await server.close(force: true);
   });
 
-  NitroHttpClient make() => client = NitroHttpClient(
-    settings: const ClientSettings(
-      timeout: Duration(seconds: 20),
-      throwOnStatusCode: false,
-    ),
-  );
+  NitroHttpClient make() =>
+      client = NitroHttpClient(
+        settings: const ClientSettings(
+          timeout: Duration(seconds: 20),
+          throwOnStatusCode: false,
+        ),
+      );
 
   group('header injection', () {
     test('a newline in a value is refused before it reaches the wire', () {
@@ -150,10 +151,7 @@ void main() {
       redirector.listen((request) async {
         request.response
           ..statusCode = 302
-          ..headers.set(
-            'location',
-            'http://127.0.0.1:${other.port}/landing',
-          );
+          ..headers.set('location', 'http://127.0.0.1:${other.port}/landing');
         await request.response.close();
       });
 
@@ -170,31 +168,34 @@ void main() {
       expect(sawCookie, isNull, reason: 'Cookie leaked across origins');
     }, skip: skipReason);
 
-    test('a redirect loop reports the hops it followed, not an error code',
-        () async {
-      // `redirectCount` used to be filled with the CURLcode — always 47,
-      // whatever the cap was — which is worse than useless on an exception
-      // whose whole job is to say how far it got.
-      final looper = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(() => looper.close(force: true));
-      looper.listen((request) async {
-        request.response
-          ..statusCode = 302
-          ..headers.set('location', '/loop');
-        await request.response.close();
-      });
+    test(
+      'a redirect loop reports the hops it followed, not an error code',
+      () async {
+        // `redirectCount` used to be filled with the CURLcode — always 47,
+        // whatever the cap was — which is worse than useless on an exception
+        // whose whole job is to say how far it got.
+        final looper = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => looper.close(force: true));
+        looper.listen((request) async {
+          request.response
+            ..statusCode = 302
+            ..headers.set('location', '/loop');
+          await request.response.close();
+        });
 
-      await expectLater(
-        make().get('http://127.0.0.1:${looper.port}/loop'),
-        throwsA(
-          isA<NitroHttpRedirectException>().having(
-            (e) => e.redirectCount,
-            'redirectCount',
-            const RedirectSettings.limited(30).maxRedirects,
+        await expectLater(
+          make().get('http://127.0.0.1:${looper.port}/loop'),
+          throwsA(
+            isA<NitroHttpRedirectException>().having(
+              (e) => e.redirectCount,
+              'redirectCount',
+              const RedirectSettings.limited(30).maxRedirects,
+            ),
           ),
-        ),
-      );
-    }, skip: skipReason);
+        );
+      },
+      skip: skipReason,
+    );
 
     test('307 keeps the method and the body', () async {
       // The whole point of 307 over 302: a POST stays a POST and keeps its
@@ -224,34 +225,37 @@ void main() {
       expect(response.bodyBytes, isEmpty);
     }, skip: skipReason);
 
-    test('a body shorter than Content-Length fails instead of truncating',
-        () async {
-      // A raw socket, because `dart:io` refuses to close a response that wrote
-      // fewer bytes than it promised — the misbehaviour under test cannot be
-      // expressed through HttpServer at all.
-      final rude = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(rude.close);
-      rude.listen((socket) async {
-        await socket.first;
-        socket.add(
-          'HTTP/1.1 200 OK'
-                  '${String.fromCharCodes([0x0D, 0x0A])}'
-                  'Content-Length: 100'
-                  '${String.fromCharCodes([0x0D, 0x0A, 0x0D, 0x0A])}'
-              .codeUnits,
-        );
-        socket.add(List<int>.filled(10, 65));
-        await socket.flush();
-        await socket.close();
-      });
+    test(
+      'a body shorter than Content-Length fails instead of truncating',
+      () async {
+        // A raw socket, because `dart:io` refuses to close a response that wrote
+        // fewer bytes than it promised — the misbehaviour under test cannot be
+        // expressed through HttpServer at all.
+        final rude = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(rude.close);
+        rude.listen((socket) async {
+          await socket.first;
+          socket.add(
+            'HTTP/1.1 200 OK'
+                    '${String.fromCharCodes([0x0D, 0x0A])}'
+                    'Content-Length: 100'
+                    '${String.fromCharCodes([0x0D, 0x0A, 0x0D, 0x0A])}'
+                .codeUnits,
+          );
+          socket.add(List<int>.filled(10, 65));
+          await socket.flush();
+          await socket.close();
+        });
 
-      // The dangerous outcome is a short body reported as success: the caller
-      // parses half a document and never learns it was cut off.
-      await expectLater(
-        make().get('http://127.0.0.1:${rude.port}/short'),
-        throwsA(isA<NitroHttpConnectionException>()),
-      );
-    }, skip: skipReason);
+        // The dangerous outcome is a short body reported as success: the caller
+        // parses half a document and never learns it was cut off.
+        await expectLater(
+          make().get('http://127.0.0.1:${rude.port}/short'),
+          throwsA(isA<NitroHttpConnectionException>()),
+        );
+      },
+      skip: skipReason,
+    );
 
     test('a large header set survives intact', () async {
       final response = await make().get('$base/many-headers');

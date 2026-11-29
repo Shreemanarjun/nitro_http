@@ -40,9 +40,7 @@ Future<void> main(List<String> args) async {
     // parameter is `-Out`, so a stray `android` would silently become the
     // output directory. Flags (`-NoHttp3`, `-Clean`, ...) pass through.
     const posixTargets = {'apple', 'android', 'linux', 'all'};
-    final rejected = args.where(
-      (a) => posixTargets.contains(a.toLowerCase()),
-    );
+    final rejected = args.where((a) => posixTargets.contains(a.toLowerCase()));
     if (rejected.isNotEmpty) {
       stderr.writeln(
         'nitro_http: ${rejected.join(', ')} cannot be built from Windows — '
@@ -56,11 +54,11 @@ Future<void> main(List<String> args) async {
       stdout.writeln(r'  tool\deps\build.ps1   # windows-x64 slice');
       return;
     }
-    final process = await Process.start(
-      'pwsh',
-      <String>['-File', script, ...args],
-      mode: ProcessStartMode.inheritStdio,
-    );
+    final process = await Process.start('pwsh', <String>[
+      '-File',
+      script,
+      ...args,
+    ], mode: ProcessStartMode.inheritStdio);
     exitCode = await process.exitCode;
     return;
   }
@@ -71,10 +69,9 @@ Future<void> main(List<String> args) async {
     exitCode = 1;
     return;
   }
-  final process = await Process.start(
-    'bash',
-    <String>[script, ...args],
-    mode: ProcessStartMode.inheritStdio,
-  );
+  final process = await Process.start('bash', <String>[
+    script,
+    ...args,
+  ], mode: ProcessStartMode.inheritStdio);
   exitCode = await process.exitCode;
 }

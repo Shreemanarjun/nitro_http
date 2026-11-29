@@ -47,11 +47,14 @@ void main() {
           maxEntryBytes: 2,
         );
 
-        expect(copy, const HttpCacheConfig(
-          directory: '/b',
-          maxSizeBytes: 1,
-          maxEntryBytes: 2,
-        ));
+        expect(
+          copy,
+          const HttpCacheConfig(
+            directory: '/b',
+            maxSizeBytes: 1,
+            maxEntryBytes: 2,
+          ),
+        );
       });
     });
 
@@ -118,10 +121,7 @@ void main() {
       });
 
       test('is the hit share of all lookups', () {
-        expect(
-          const CacheStats(hitCount: 3, missCount: 1).hitRate,
-          0.75,
-        );
+        expect(const CacheStats(hitCount: 3, missCount: 1).hitRate, 0.75);
         expect(const CacheStats(hitCount: 1).hitRate, 1.0);
         expect(const CacheStats(missCount: 1).hitRate, 0.0);
       });

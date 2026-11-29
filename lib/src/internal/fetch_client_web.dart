@@ -92,9 +92,8 @@ class NitroFetchClient extends http.BaseClient {
 
     final web.Response response;
     try {
-      response = await web.window
-          .fetch(request.url.toString().toJS, init)
-          .toDart;
+      response =
+          await web.window.fetch(request.url.toString().toJS, init).toDart;
     } catch (error) {
       _aborters.remove(controller);
       // `fetch` rejects with one opaque TypeError whatever went wrong, on
@@ -203,8 +202,7 @@ RawTimings? resourceTimingFor(String url) {
   // The observer is the reliable path, but its callback is asynchronous, so on
   // a fast connection the very first request can finish before delivery. The
   // buffer itself is already populated by then, so read it directly first.
-  final entry =
-      _newestEntry(absolute) ?? _timings[absolute] ?? _timings[url];
+  final entry = _newestEntry(absolute) ?? _timings[absolute] ?? _timings[url];
 
   if (entry == null) return null;
 
@@ -278,7 +276,8 @@ web.ReadableStream _readableStreamOf(Stream<List<int>> source) {
 /// The most recent Resource Timing entry recorded for [url], read straight from
 /// the performance buffer rather than waiting for the observer.
 web.PerformanceResourceTiming? _newestEntry(String url) {
-  final entries = web.window.performance.getEntriesByName(url, 'resource').toDart;
+  final entries =
+      web.window.performance.getEntriesByName(url, 'resource').toDart;
   if (entries.isEmpty) return null;
   return entries.last as web.PerformanceResourceTiming;
 }

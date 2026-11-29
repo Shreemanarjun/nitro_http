@@ -37,51 +37,54 @@ void main() {
 
   tearDown(() => demux.closeAll());
 
-  test('a GET becomes a StreamedResponse with status, headers and body', () async {
-    final client = compatWith();
-    executor.streamedHeads.add(
-      rawHead(
-        status: 200,
-        contentLength: 5,
-        redirectCount: 1,
-        headers: const <RawHeader>[
-          RawHeader(name: 'Content-Type', value: 'text/plain'),
-          RawHeader(name: 'Set-Cookie', value: 'a=1'),
-          RawHeader(name: 'set-cookie', value: 'b=2'),
-        ],
-      ),
-    );
+  test(
+    'a GET becomes a StreamedResponse with status, headers and body',
+    () async {
+      final client = compatWith();
+      executor.streamedHeads.add(
+        rawHead(
+          status: 200,
+          contentLength: 5,
+          redirectCount: 1,
+          headers: const <RawHeader>[
+            RawHeader(name: 'Content-Type', value: 'text/plain'),
+            RawHeader(name: 'Set-Cookie', value: 'a=1'),
+            RawHeader(name: 'set-cookie', value: 'b=2'),
+          ],
+        ),
+      );
 
-    final request = http.Request('GET', _url);
-    final response = await client.send(request);
-    final body = response.stream.bytesToString();
+      final request = http.Request('GET', _url);
+      final response = await client.send(request);
+      final body = response.stream.bytesToString();
 
-    demux
-      ..push(chunk(requestId, utf8.encode('hello')))
-      ..push(doneChunk(requestId));
+      demux
+        ..push(chunk(requestId, utf8.encode('hello')))
+        ..push(doneChunk(requestId));
 
-    expect(await body, 'hello');
-    expect(response.statusCode, 200);
-    expect(response.contentLength, 5);
-    expect(response.reasonPhrase, 'OK');
-    // A hop was followed, but *this* response is the 200 at the end of it, and
-    // `package:http` reads `isRedirect` as "this response is a redirect".
-    expect(response.isRedirect, isFalse);
-    expect(response.request, same(request));
-    expect(response.headers, <String, String>{
-      // `BaseResponse.headers` is contracted to be lower-case keyed, with
-      // duplicates folded on `', '`.
-      'content-type': 'text/plain',
-      'set-cookie': 'a=1, b=2',
-    });
+      expect(await body, 'hello');
+      expect(response.statusCode, 200);
+      expect(response.contentLength, 5);
+      expect(response.reasonPhrase, 'OK');
+      // A hop was followed, but *this* response is the 200 at the end of it, and
+      // `package:http` reads `isRedirect` as "this response is a redirect".
+      expect(response.isRedirect, isFalse);
+      expect(response.request, same(request));
+      expect(response.headers, <String, String>{
+        // `BaseResponse.headers` is contracted to be lower-case keyed, with
+        // duplicates folded on `', '`.
+        'content-type': 'text/plain',
+        'set-cookie': 'a=1, b=2',
+      });
 
-    final raw = executor.streamedRequests.single.request;
-    expect(raw.method, RawMethod.get);
-    expect(raw.url, _url.toString());
-    expect(raw.bodyKind, RawBodyKind.none);
-    expect(raw.options.followRedirects, 1);
-    expect(raw.options.maxRedirects, 5);
-  });
+      final raw = executor.streamedRequests.single.request;
+      expect(raw.method, RawMethod.get);
+      expect(raw.url, _url.toString());
+      expect(raw.bodyKind, RawBodyKind.none);
+      expect(raw.options.followRedirects, 1);
+      expect(raw.options.maxRedirects, 5);
+    },
+  );
 
   test('an unfollowed 3xx reports itself as a redirect', () async {
     final client = compatWith();
@@ -110,23 +113,26 @@ void main() {
     expect(response.reasonPhrase, isNull);
   });
 
-  test('a redirect overflow becomes the ClientException package:http names', () async {
-    final client = compatWith();
-    executor.streamedHeads.add(
-      rawHead(kind: RawErrorKind.tooManyRedirects, message: 'too many'),
-    );
+  test(
+    'a redirect overflow becomes the ClientException package:http names',
+    () async {
+      final client = compatWith();
+      executor.streamedHeads.add(
+        rawHead(kind: RawErrorKind.tooManyRedirects, message: 'too many'),
+      );
 
-    await expectLater(
-      client.send(http.Request('GET', _url)),
-      throwsA(
-        isA<http.ClientException>().having(
-          (e) => e.message,
-          'message',
-          'Redirect limit exceeded',
+      await expectLater(
+        client.send(http.Request('GET', _url)),
+        throwsA(
+          isA<http.ClientException>().having(
+            (e) => e.message,
+            'message',
+            'Redirect limit exceeded',
+          ),
         ),
-      ),
-    );
-  });
+      );
+    },
+  );
 
   test('a body failure after the head becomes a ClientException', () async {
     final client = compatWith();
@@ -181,9 +187,10 @@ void main() {
     final client = compatWith();
     executor.streamedHeads.add(rawHead());
 
-    final request = http.Request('GET', _url)
-      ..headers['X-Token'] = 'abc'
-      ..headers['Accept'] = 'application/json';
+    final request =
+        http.Request('GET', _url)
+          ..headers['X-Token'] = 'abc'
+          ..headers['Accept'] = 'application/json';
     final response = await client.send(request);
     demux.push(doneChunk(requestId));
     await response.stream.drain<void>();
@@ -210,25 +217,28 @@ void main() {
     expect(await body, 'not found');
   });
 
-  test('a wrapped client that throws on status codes surfaces a ClientException', () async {
-    // `.wrap` keeps the caller's settings, so the throwing behaviour is theirs
-    // to own — this is exactly what the default constructor turns off.
-    final client = compatWith(throwOnStatusCode: true);
-    executor.streamedHeads.add(rawHead(status: 404));
+  test(
+    'a wrapped client that throws on status codes surfaces a ClientException',
+    () async {
+      // `.wrap` keeps the caller's settings, so the throwing behaviour is theirs
+      // to own — this is exactly what the default constructor turns off.
+      final client = compatWith(throwOnStatusCode: true);
+      executor.streamedHeads.add(rawHead(status: 404));
 
-    final future = client.send(http.Request('GET', _url));
-    await pumpEventQueue();
-    demux.push(doneChunk(requestId));
+      final future = client.send(http.Request('GET', _url));
+      await pumpEventQueue();
+      demux.push(doneChunk(requestId));
 
-    await expectLater(
-      future,
-      throwsA(
-        isA<http.ClientException>()
-            .having((e) => e.message, 'message', contains('404'))
-            .having((e) => e.uri, 'uri', _url),
-      ),
-    );
-  });
+      await expectLater(
+        future,
+        throwsA(
+          isA<http.ClientException>()
+              .having((e) => e.message, 'message', contains('404'))
+              .having((e) => e.uri, 'uri', _url),
+        ),
+      );
+    },
+  );
 
   group('request bodies', () {
     test('a small known length is buffered', () async {
@@ -254,7 +264,9 @@ void main() {
       executor.streamedHeads.add(rawHead());
 
       final payload = Uint8List(300 * 1024);
-      final future = client.send(http.Request('POST', _url)..bodyBytes = payload);
+      final future = client.send(
+        http.Request('POST', _url)..bodyBytes = payload,
+      );
       await pumpEventQueue();
       demux.push(doneChunk(requestId));
       final response = await future;
@@ -291,13 +303,10 @@ void main() {
         -1,
         reason: 'an unknown length forces Transfer-Encoding: chunked',
       );
-      expect(
-        executor.uploadChunks.map((c) => c.bytes.toList()),
-        <List<int>>[
-          <int>[1, 2, 3],
-          <int>[4],
-        ],
-      );
+      expect(executor.uploadChunks.map((c) => c.bytes.toList()), <List<int>>[
+        <int>[1, 2, 3],
+        <int>[4],
+      ]);
       expect(executor.finishedUploads, <int>[requestId]);
     });
 
@@ -309,7 +318,10 @@ void main() {
       demux.push(doneChunk(requestId));
       await response.stream.drain<void>();
 
-      expect(executor.streamedRequests.single.request.bodyKind, RawBodyKind.none);
+      expect(
+        executor.streamedRequests.single.request.bodyKind,
+        RawBodyKind.none,
+      );
     });
   });
 
@@ -363,9 +375,10 @@ void main() {
     });
 
     test('is idempotent and refuses later requests', () async {
-      final client = compatWith()
-        ..close()
-        ..close();
+      final client =
+          compatWith()
+            ..close()
+            ..close();
 
       await expectLater(
         client.send(http.Request('GET', _url)),

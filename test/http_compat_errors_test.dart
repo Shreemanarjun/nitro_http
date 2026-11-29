@@ -36,11 +36,12 @@ void main() {
   group('error mapping', () {
     /// Fails `startStreamed` with a transport error of [kind].
     void failWith(RawErrorKind kind, {String message = 'engine said no'}) {
-      executor.onStartStreamed = (request, body) async => rawHead(
-        requestId: request.requestId,
-        kind: kind,
-        message: message,
-      );
+      executor.onStartStreamed =
+          (request, body) async => rawHead(
+            requestId: request.requestId,
+            kind: kind,
+            message: message,
+          );
     }
 
     test('a redirect overflow reports the de facto wording', () async {
@@ -95,11 +96,7 @@ void main() {
         await expectLater(
           compatClient().get(_url),
           throwsA(
-            isA<http.ClientException>().having(
-              (e) => e.uri,
-              'uri',
-              _url,
-            ),
+            isA<http.ClientException>().having((e) => e.uri, 'uri', _url),
           ),
           reason: '$kind',
         );
@@ -129,13 +126,14 @@ void main() {
       required int contentLength,
       required List<List<int>> chunks,
     }) async {
-      executor.onStartStreamed = (request, body) async => rawHead(
-        requestId: request.requestId,
-        headers: [
-          RawHeader(name: 'content-length', value: '$contentLength'),
-        ],
-        contentLength: contentLength,
-      );
+      executor.onStartStreamed =
+          (request, body) async => rawHead(
+            requestId: request.requestId,
+            headers: [
+              RawHeader(name: 'content-length', value: '$contentLength'),
+            ],
+            contentLength: contentLength,
+          );
 
       final pending = compatClient().get(_url);
       // The runner subscribes before the head resolves, so the id exists by the

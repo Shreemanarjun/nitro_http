@@ -38,10 +38,11 @@ String? _locateLibrary() {
 
 void main() {
   final libraryPath = _locateLibrary();
-  final skipReason = libraryPath == null
-      ? 'native library not built — run: cmake -S src -B build/lib && '
-            'cmake --build build/lib'
-      : TlsTestServer.unavailableReason();
+  final skipReason =
+      libraryPath == null
+          ? 'native library not built — run: cmake -S src -B build/lib && '
+              'cmake --build build/lib'
+          : TlsTestServer.unavailableReason();
 
   group('TLS settings the engine must honour', () {
     late TlsFixture fixture;
@@ -107,56 +108,66 @@ void main() {
       );
     }, skip: skipReason);
 
-    test('a reconfigured root list is not served by the old connection',
-        () async {
-      // Both lists open with the same certificate, and the first request
-      // leaves a live connection and a TLS session behind.
-      final unrelated = fixture.clientCertPem;
-      ClientSettings withRoots(String pem) => ClientSettings(
-            timeout: const Duration(seconds: 20),
-            throwOnStatusCode: false,
-            tlsSettings: TlsSettings(rootCaSource: RootCaSource.custom(pem)),
-          );
-      final trusting = withRoots('$unrelated\n${fixture.caPem}');
-      final c = client = NitroHttpClient(settings: trusting);
-      expect((await c.get(server.url('/ok'))).statusCode, 200);
-
-      c.reconfigure(withRoots(unrelated));
-      await expectLater(
-        c.get(server.url('/ok')),
-        throwsA(isA<NitroHttpCertificateException>()),
-      );
-
-      c.reconfigure(trusting);
-      expect((await c.get(server.url('/ok'))).statusCode, 200);
-    }, skip: skipReason);
-
-    test('a root list whose comment mentions the PEM marker still connects',
-        () async {
-      client = NitroHttpClient(
-        settings: ClientSettings(
+    test(
+      'a reconfigured root list is not served by the old connection',
+      () async {
+        // Both lists open with the same certificate, and the first request
+        // leaves a live connection and a TLS session behind.
+        final unrelated = fixture.clientCertPem;
+        ClientSettings withRoots(String pem) => ClientSettings(
           timeout: const Duration(seconds: 20),
           throwOnStatusCode: false,
-          tlsSettings: TlsSettings(
-            rootCaSource: RootCaSource.custom(
-              '# -----BEGIN CERTIFICATE-----\n'
-              '${fixture.caPem}',
+          tlsSettings: TlsSettings(rootCaSource: RootCaSource.custom(pem)),
+        );
+        final trusting = withRoots('$unrelated\n${fixture.caPem}');
+        final c = client = NitroHttpClient(settings: trusting);
+        expect((await c.get(server.url('/ok'))).statusCode, 200);
+
+        c.reconfigure(withRoots(unrelated));
+        await expectLater(
+          c.get(server.url('/ok')),
+          throwsA(isA<NitroHttpCertificateException>()),
+        );
+
+        c.reconfigure(trusting);
+        expect((await c.get(server.url('/ok'))).statusCode, 200);
+      },
+      skip: skipReason,
+    );
+
+    test(
+      'a root list whose comment mentions the PEM marker still connects',
+      () async {
+        client = NitroHttpClient(
+          settings: ClientSettings(
+            timeout: const Duration(seconds: 20),
+            throwOnStatusCode: false,
+            tlsSettings: TlsSettings(
+              rootCaSource: RootCaSource.custom(
+                '# -----BEGIN CERTIFICATE-----\n'
+                '${fixture.caPem}',
+              ),
             ),
           ),
-        ),
-      );
-      expect((await client!.get(server.url('/ok'))).statusCode, 200);
-    }, skip: skipReason);
+        );
+        expect((await client!.get(server.url('/ok'))).statusCode, 200);
+      },
+      skip: skipReason,
+    );
 
     test('an HTTPS proxy is not verified against the origin roots', () async {
       // The proxy's certificate comes from the CA the client trusts for the
       // origin, and nothing configures trust for the proxy itself. It tunnels
       // faithfully, so the request only fails if the proxy is refused.
-      final ctx = SecurityContext(withTrustedRoots: false)
-        ..useCertificateChain('${fixture.dir.path}/server.crt')
-        ..usePrivateKey('${fixture.dir.path}/server.key');
-      final proxy =
-          await SecureServerSocket.bind(InternetAddress.loopbackIPv4, 0, ctx);
+      final ctx =
+          SecurityContext(withTrustedRoots: false)
+            ..useCertificateChain('${fixture.dir.path}/server.crt')
+            ..usePrivateKey('${fixture.dir.path}/server.key');
+      final proxy = await SecureServerSocket.bind(
+        InternetAddress.loopbackIPv4,
+        0,
+        ctx,
+      );
       addTearDown(proxy.close);
       proxy.listen((inbound) {
         Socket? upstream;
@@ -168,9 +179,16 @@ void main() {
             final text = String.fromCharCodes(head);
             if (!text.contains('\r\n\r\n')) return;
             final target = text.split(' ')[1].split(':');
-            final socket = await Socket.connect(target[0], int.parse(target[1]));
+            final socket = await Socket.connect(
+              target[0],
+              int.parse(target[1]),
+            );
             upstream = socket;
-            socket.listen(inbound.add, onDone: inbound.destroy, onError: (_) {});
+            socket.listen(
+              inbound.add,
+              onDone: inbound.destroy,
+              onError: (_) {},
+            );
             inbound.write('HTTP/1.1 200 Connection established\r\n\r\n');
           },
           onDone: () => upstream?.destroy(),
@@ -211,15 +229,17 @@ void main() {
     // A pin that is silently ignored is worse than no pin: the app believes it
     // is protected. Both directions are asserted for that reason.
     test('a matching SPKI pin is accepted', () async {
-      final res = await trusting(pins: [fixture.serverSpkiSha256])
-          .get(server.url('/pinned'));
+      final res = await trusting(
+        pins: [fixture.serverSpkiSha256],
+      ).get(server.url('/pinned'));
       expect(res.statusCode, 200);
     }, skip: skipReason);
 
     test('a NON-matching SPKI pin is rejected', () async {
       await expectLater(
-        trusting(pins: ['AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='])
-            .get(server.url('/pinned')),
+        trusting(
+          pins: ['AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='],
+        ).get(server.url('/pinned')),
         throwsA(isA<NitroHttpCertificateException>()),
         reason: 'an ignored pin would let a valid-but-wrong cert through',
       );
@@ -291,8 +311,9 @@ void main() {
 
     // ── TLS version clamp ────────────────────────────────────────────────────
     test('minVersion TLS 1.2 still connects', () async {
-      final res = await trusting(minVersion: TlsVersion.tls12)
-          .get(server.url('/v12'));
+      final res = await trusting(
+        minVersion: TlsVersion.tls12,
+      ).get(server.url('/v12'));
       expect(res.statusCode, 200);
     }, skip: skipReason);
 
@@ -301,8 +322,9 @@ void main() {
       // above it shows the clamp is plumbed rather than ignored; proving a 1.2
       // server is REFUSED needs a server pinned to 1.2, which dart:io cannot
       // configure — see the skipped test at the end of this file.
-      final res = await trusting(minVersion: TlsVersion.tls13)
-          .get(server.url('/v13'));
+      final res = await trusting(
+        minVersion: TlsVersion.tls13,
+      ).get(server.url('/v13'));
       expect(res.statusCode, 200);
     }, skip: skipReason);
 
@@ -331,7 +353,10 @@ void main() {
 
       setUpAll(() async {
         if (skipReason != null) return;
-        mtls = await TlsTestServer.start(fixture, requireClientCertificate: true);
+        mtls = await TlsTestServer.start(
+          fixture,
+          requireClientCertificate: true,
+        );
       });
       tearDownAll(() async {
         if (skipReason != null) return;
@@ -345,8 +370,11 @@ void main() {
             privateKeyPem: fixture.clientKeyPem,
           ),
         ).get(mtls.url('/mtls'));
-        expect(res.statusCode, 200,
-            reason: 'the server 403s when no client certificate arrives');
+        expect(
+          res.statusCode,
+          200,
+          reason: 'the server 403s when no client certificate arrives',
+        );
         expect(res.body, contains('nitro_http test client'));
       }, skip: skipReason);
 
@@ -386,7 +414,10 @@ void main() {
           }
         });
         ws.sendText('nitro');
-        expect(await echoed.future.timeout(const Duration(seconds: 20)), 'nitro');
+        expect(
+          await echoed.future.timeout(const Duration(seconds: 20)),
+          'nitro',
+        );
         await sub.cancel();
         await ws.close(1000, 'done');
       }, skip: skipReason);
@@ -409,8 +440,10 @@ void main() {
           }
         });
         ws.sendText('over-tls');
-        expect(await echoed.future.timeout(const Duration(seconds: 15)),
-            'over-tls');
+        expect(
+          await echoed.future.timeout(const Duration(seconds: 15)),
+          'over-tls',
+        );
         await sub.cancel();
         await ws.close(1000, 'done');
       }, skip: skipReason);
@@ -446,26 +479,29 @@ void main() {
     });
 
     // ── sniHostname ──────────────────────────────────────────────────────────
-    test('sniHostname validates against a name while connecting to an address',
-        () async {
-      // The documented purpose: reach a host by address and still check its
-      // certificate against a name. `sni-only.invalid` is in the certificate
-      // and resolves nowhere, so a 200 here can only mean the name was used for
-      // SNI and verification while the connection went to 127.0.0.1.
-      client = NitroHttpClient(
-        settings: ClientSettings(
-          timeout: const Duration(seconds: 20),
-          throwOnStatusCode: false,
-          tlsSettings: TlsSettings(
-            rootCaSource: RootCaSource.custom(fixture.caPem),
-            sniHostname: 'sni-only.invalid',
+    test(
+      'sniHostname validates against a name while connecting to an address',
+      () async {
+        // The documented purpose: reach a host by address and still check its
+        // certificate against a name. `sni-only.invalid` is in the certificate
+        // and resolves nowhere, so a 200 here can only mean the name was used for
+        // SNI and verification while the connection went to 127.0.0.1.
+        client = NitroHttpClient(
+          settings: ClientSettings(
+            timeout: const Duration(seconds: 20),
+            throwOnStatusCode: false,
+            tlsSettings: TlsSettings(
+              rootCaSource: RootCaSource.custom(fixture.caPem),
+              sniHostname: 'sni-only.invalid',
+            ),
           ),
-        ),
-      );
+        );
 
-      final res = await client!.get('https://127.0.0.1:${server.port}/sni');
-      expect(res.statusCode, 200);
-    }, skip: skipReason);
+        final res = await client!.get('https://127.0.0.1:${server.port}/sni');
+        expect(res.statusCode, 200);
+      },
+      skip: skipReason,
+    );
 
     test('a name the certificate does not carry is rejected', () async {
       // The override moves what the certificate is matched against, so a name

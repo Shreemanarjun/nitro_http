@@ -107,7 +107,11 @@ abstract class Interceptor {
 
   /// "Carry on unchanged" for a response or error hook. See [proceedRequest].
   static const InterceptorResult<HttpResponse> proceedResponse =
-      InterceptorResult<HttpResponse>._(InterceptorDisposition.next, null, null);
+      InterceptorResult<HttpResponse>._(
+        InterceptorDisposition.next,
+        null,
+        null,
+      );
 
   /// Continues the chain, replacing the in-flight value when [value] is
   /// non-null.
@@ -135,7 +139,11 @@ abstract class Interceptor {
 /// Omitted closures fall back to the pass-through defaults on [Interceptor].
 class DelegatingInterceptor extends Interceptor {
   /// Creates an interceptor delegating to the supplied closures.
-  const DelegatingInterceptor({this.onRequest, this.onResponse, this.onFailure});
+  const DelegatingInterceptor({
+    this.onRequest,
+    this.onResponse,
+    this.onFailure,
+  });
 
   /// Delegate for [Interceptor.beforeRequest].
   final FutureOr<InterceptorResult<HttpRequest>> Function(HttpRequest request)?

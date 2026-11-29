@@ -235,14 +235,12 @@ abstract final class NitroHttp {
   }
 
   /// Like [prefetch], but throws the transport failure instead of swallowing it.
-  static Future<void> prefetchDetailed(
-    String url, {
-    HttpHeaders? headers,
-  }) => runPrefetch(
-    _engineExecutor,
-    url,
-    headers?.entries ?? const <(String, String)>[],
-  );
+  static Future<void> prefetchDetailed(String url, {HttpHeaders? headers}) =>
+      runPrefetch(
+        _engineExecutor,
+        url,
+        headers?.entries ?? const <(String, String)>[],
+      );
 
   /// Warms the cache for a batch of URLs concurrently.
   ///

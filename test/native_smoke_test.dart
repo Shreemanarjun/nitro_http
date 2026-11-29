@@ -136,10 +136,7 @@ class _Server {
           final n = int.parse(path.split('/').last);
           response
             ..statusCode = 302
-            ..headers.set(
-              'location',
-              n <= 1 ? '/echo' : '/redirect/${n - 1}',
-            );
+            ..headers.set('location', n <= 1 ? '/echo' : '/redirect/${n - 1}');
         } else if (path.startsWith('/slow/')) {
           await Future<void>.delayed(
             Duration(milliseconds: int.parse(path.split('/').last)),
@@ -221,7 +218,8 @@ Future<void> skipIfSiteDown(Future<void> Function() body) async {
   try {
     await body();
   } on NitroHttpException catch (e) {
-    final siteDown = e is NitroHttpConnectionException ||
+    final siteDown =
+        e is NitroHttpConnectionException ||
         e is NitroHttpTimeoutException ||
         e is NitroHttpTlsException;
     if (!siteDown) rethrow;
@@ -231,17 +229,19 @@ Future<void> skipIfSiteDown(Future<void> Function() body) async {
 
 void main() {
   final libraryPath = _locateLibrary();
-  final skipReason = libraryPath == null
-      ? 'native library not built — run: cmake -S src -B build/lib && '
-            'cmake --build build/lib'
-      : null;
+  final skipReason =
+      libraryPath == null
+          ? 'native library not built — run: cmake -S src -B build/lib && '
+              'cmake --build build/lib'
+          : null;
 
   // Public-TLS tests need the internet, which the rest of this file
   // deliberately does not. NITRO_HTTP_NO_NETWORK_TESTS=1 opts out; an offline
   // machine is handled at runtime by [skipIfOffline] instead, because only the
   // failure itself can tell "no network" apart from "bad certificate" — and
   // conflating those would silently disarm this whole group.
-  final tlsSkipReason = skipReason ??
+  final tlsSkipReason =
+      skipReason ??
       (Platform.environment['NITRO_HTTP_NO_NETWORK_TESTS'] == '1'
           ? 'NITRO_HTTP_NO_NETWORK_TESTS=1'
           : null);
@@ -341,30 +341,33 @@ void main() {
       expect((del.bodyToJson()! as Map)['method'], 'DELETE');
     }, skip: skipReason);
 
-    test('a 500 is a transport success and a typed exception by policy',
-        () async {
-      // errorKind == none at the wire layer; throwOnStatusCode is what turns it
-      // into an exception.
-      await expectLater(
-        client.get('/status/500'),
-        throwsA(
-          isA<NitroHttpStatusCodeException>()
-              .having((e) => e.statusCode, 'statusCode', 500)
-              .having((e) => utf8.decode(e.body), 'body', 'status body'),
-        ),
-      );
+    test(
+      'a 500 is a transport success and a typed exception by policy',
+      () async {
+        // errorKind == none at the wire layer; throwOnStatusCode is what turns it
+        // into an exception.
+        await expectLater(
+          client.get('/status/500'),
+          throwsA(
+            isA<NitroHttpStatusCodeException>()
+                .having((e) => e.statusCode, 'statusCode', 500)
+                .having((e) => utf8.decode(e.body), 'body', 'status body'),
+          ),
+        );
 
-      final permissive = NitroHttpClient(
-        settings: ClientSettings(
-          baseUrl: server.url(''),
-          throwOnStatusCode: false,
-        ),
-      );
-      addTearDown(permissive.dispose);
-      final response = await permissive.get('/status/404');
-      expect(response.statusCode, 404);
-      expect(response.isSuccess, isFalse);
-    }, skip: skipReason);
+        final permissive = NitroHttpClient(
+          settings: ClientSettings(
+            baseUrl: server.url(''),
+            throwOnStatusCode: false,
+          ),
+        );
+        addTearDown(permissive.dispose);
+        final response = await permissive.get('/status/404');
+        expect(response.statusCode, 404);
+        expect(response.isSuccess, isFalse);
+      },
+      skip: skipReason,
+    );
 
     test('follows redirects and reports the count', () async {
       final response = await client.get('/redirect/3');
@@ -433,52 +436,58 @@ void main() {
       expect(bytes, equals(_Server.bytesOfLength(1048576)));
     }, skip: skipReason);
 
-    test('streams a body through the credit loop without losing a byte',
-        () async {
-      final response = await client.requestStream(
-        HttpMethod.get,
-        '/bytes/2097152',
-      );
-      expect(response.statusCode, 200);
-      expect(response.contentLength, 2097152);
+    test(
+      'streams a body through the credit loop without losing a byte',
+      () async {
+        final response = await client.requestStream(
+          HttpMethod.get,
+          '/bytes/2097152',
+        );
+        expect(response.statusCode, 200);
+        expect(response.contentLength, 2097152);
 
-      final collected = <int>[];
-      await for (final chunk in response.body) {
-        collected.addAll(chunk);
-      }
-      expect(collected.length, 2097152);
-      expect(
-        Uint8List.fromList(collected),
-        equals(_Server.bytesOfLength(2097152)),
-      );
-    }, skip: skipReason);
-
-    test('a slow consumer applies backpressure without dropping data',
-        () async {
-      // The whole point of the credit protocol: pausing the Dart subscription
-      // must withhold credits, not buffer in Dart, and must not drop a chunk.
-      final response = await client.requestStream(HttpMethod.get, '/drip');
-      final collected = <int>[];
-      final done = Completer<void>();
-      late StreamSubscription<List<int>> sub;
-      sub = response.body.listen(
-        (chunk) {
+        final collected = <int>[];
+        await for (final chunk in response.body) {
           collected.addAll(chunk);
-          sub.pause(Future<void>.delayed(const Duration(milliseconds: 8)));
-        },
-        onDone: done.complete,
-        onError: done.completeError,
-      );
-      await done.future;
-      expect(collected.length, 32 * 4096);
-    }, skip: skipReason);
+        }
+        expect(collected.length, 2097152);
+        expect(
+          Uint8List.fromList(collected),
+          equals(_Server.bytesOfLength(2097152)),
+        );
+      },
+      skip: skipReason,
+    );
+
+    test(
+      'a slow consumer applies backpressure without dropping data',
+      () async {
+        // The whole point of the credit protocol: pausing the Dart subscription
+        // must withhold credits, not buffer in Dart, and must not drop a chunk.
+        final response = await client.requestStream(HttpMethod.get, '/drip');
+        final collected = <int>[];
+        final done = Completer<void>();
+        late StreamSubscription<List<int>> sub;
+        sub = response.body.listen(
+          (chunk) {
+            collected.addAll(chunk);
+            sub.pause(Future<void>.delayed(const Duration(milliseconds: 8)));
+          },
+          onDone: done.complete,
+          onError: done.completeError,
+        );
+        await done.future;
+        expect(collected.length, 32 * 4096);
+      },
+      skip: skipReason,
+    );
 
     test('reports download progress ending at 100 percent', () async {
       final samples = <(int, int?)>[];
       await client.get(
         '/bytes/524288',
-        onReceiveProgress: (transferred, total) =>
-            samples.add((transferred, total)),
+        onReceiveProgress:
+            (transferred, total) => samples.add((transferred, total)),
       );
       expect(samples, isNotEmpty);
       // Monotonic, and the completion path synthesizes the terminal value so a
@@ -515,22 +524,25 @@ void main() {
       );
     }, skip: skipReason);
 
-    test('a request bound to a cancelled token never reaches the server',
-        () async {
-      final token = CancelToken()..cancel('pre-emptive');
-      final before = server.hits['/slow/3000'] ?? 0;
+    test(
+      'a request bound to a cancelled token never reaches the server',
+      () async {
+        final token = CancelToken()..cancel('pre-emptive');
+        final before = server.hits['/slow/3000'] ?? 0;
 
-      await expectLater(
-        client.get('/slow/3000', cancelToken: token),
-        throwsA(isA<NitroHttpCancelException>()),
-      );
+        await expectLater(
+          client.get('/slow/3000', cancelToken: token),
+          throwsA(isA<NitroHttpCancelException>()),
+        );
 
-      // The guarantee a Dart-side token cannot give: by the time a listener
-      // could run, the request would already be on the wire. Here the engine
-      // reads the token before curl is touched at all.
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      expect(server.hits['/slow/3000'] ?? 0, before);
-    }, skip: skipReason);
+        // The guarantee a Dart-side token cannot give: by the time a listener
+        // could run, the request would already be on the wire. Here the engine
+        // reads the token before curl is touched at all.
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(server.hits['/slow/3000'] ?? 0, before);
+      },
+      skip: skipReason,
+    );
 
     test('one token cancels every request bound to it', () async {
       final token = CancelToken();
@@ -568,21 +580,23 @@ void main() {
       expect(response.statusCode, 200);
     }, skip: skipReason);
 
-    test('a token cancelled after its request finished changes nothing',
-        () async {
-      final token = CancelToken();
-      final response = await client.get('/echo', cancelToken: token);
-      expect(response.statusCode, 200);
+    test(
+      'a token cancelled after its request finished changes nothing',
+      () async {
+        final token = CancelToken();
+        final response = await client.get('/echo', cancelToken: token);
+        expect(response.statusCode, 200);
 
-      // Legal and inert. It must not throw, and the next request on a fresh
-      // token must still work — i.e. nothing global was poisoned.
-      token.cancel('too late to matter');
-      final next = await client.get('/echo', cancelToken: CancelToken());
-      expect(next.statusCode, 200);
-    }, skip: skipReason);
+        // Legal and inert. It must not throw, and the next request on a fresh
+        // token must still work — i.e. nothing global was poisoned.
+        token.cancel('too late to matter');
+        final next = await client.get('/echo', cancelToken: CancelToken());
+        expect(next.statusCode, 200);
+      },
+      skip: skipReason,
+    );
 
-    test('a streamed download stops early when its token is cancelled',
-        () async {
+    test('a streamed download stops early when its token is cancelled', () async {
       final token = CancelToken();
       final response = await client.requestStream(
         HttpMethod.get,
@@ -620,39 +634,43 @@ void main() {
         expect(
           received,
           8000000,
-          reason: 'the cancel lost the race, so the body must be complete — a '
+          reason:
+              'the cancel lost the race, so the body must be complete — a '
               'short body with no error is the failure this guards against',
         );
       }
     }, skip: skipReason);
 
-    test('the first native touch of a new incarnation aborts stragglers',
-        () async {
-      // A transfer left running by the "previous incarnation".
-      final straggler = client
-          .get('/slow/3000')
-          .then<Object?>((r) => r, onError: (Object e) => e);
-      await Future<void>.delayed(const Duration(milliseconds: 120));
+    test(
+      'the first native touch of a new incarnation aborts stragglers',
+      () async {
+        // A transfer left running by the "previous incarnation".
+        final straggler = client
+            .get('/slow/3000')
+            .then<Object?>((r) => r, onError: (Object e) => e);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
 
-      // A hot restart replaces the Dart isolate, so the handshake guard — an
-      // ordinary static — goes back to false. Nothing about native changes.
-      resetNativeAttachForTesting();
+        // A hot restart replaces the Dart isolate, so the handshake guard — an
+        // ordinary static — goes back to false. Nothing about native changes.
+        resetNativeAttachForTesting();
 
-      // First native touch of the new incarnation. Note what is NOT here: any
-      // call to NitroHttp.reset(). That used to be the app's job.
-      final reborn = NitroHttpClient(
-        settings: ClientSettings(baseUrl: server.url('')),
-      );
-      addTearDown(reborn.dispose);
+        // First native touch of the new incarnation. Note what is NOT here: any
+        // call to NitroHttp.reset(). That used to be the app's job.
+        final reborn = NitroHttpClient(
+          settings: ClientSettings(baseUrl: server.url('')),
+        );
+        addTearDown(reborn.dispose);
 
-      expect(
-        await straggler,
-        isA<NitroHttpException>(),
-        reason: 'the straggling transfer should have been aborted',
-      );
-      final response = await reborn.get('/echo');
-      expect(response.statusCode, 200, reason: 'the new client still works');
-    }, skip: skipReason);
+        expect(
+          await straggler,
+          isA<NitroHttpException>(),
+          reason: 'the straggling transfer should have been aborted',
+        );
+        final response = await reborn.get('/echo');
+        expect(response.statusCode, 200, reason: 'the new client still works');
+      },
+      skip: skipReason,
+    );
 
     test('disposing a client completes its in-flight requests', () async {
       final doomed = NitroHttpClient(
@@ -728,29 +746,32 @@ void main() {
       );
     }, skip: skipReason);
 
-    test('a token from the previous incarnation cannot cancel a new request',
-        () async {
-      // Leaves a CANCELLED entry in the process-global native registry.
-      final stale = CancelToken()..cancel('from before the restart');
-      await expectLater(
-        client.get('/echo', cancelToken: stale),
-        throwsA(isA<NitroHttpCancelException>()),
-      );
+    test(
+      'a token from the previous incarnation cannot cancel a new request',
+      () async {
+        // Leaves a CANCELLED entry in the process-global native registry.
+        final stale = CancelToken()..cancel('from before the restart');
+        await expectLater(
+          client.get('/echo', cancelToken: stale),
+          throwsA(isA<NitroHttpCancelException>()),
+        );
 
-      resetNativeAttachForTesting();
-      final reborn = NitroHttpClient(
-        settings: ClientSettings(baseUrl: server.url('')),
-      );
-      addTearDown(reborn.dispose);
+        resetNativeAttachForTesting();
+        final reborn = NitroHttpClient(
+          settings: ClientSettings(baseUrl: server.url('')),
+        );
+        addTearDown(reborn.dispose);
 
-      // The regression this guards: with a bare counter the first token of the
-      // new incarnation reuses the stale id and every request bound to it dies
-      // instantly with a cancellation the caller never asked for.
-      final fresh = CancelToken();
-      final response = await reborn.get('/echo', cancelToken: fresh);
-      expect(response.statusCode, 200);
-      expect(fresh.isCancelled, isFalse);
-    }, skip: skipReason);
+        // The regression this guards: with a bare counter the first token of the
+        // new incarnation reuses the stale id and every request bound to it dies
+        // instantly with a cancellation the caller never asked for.
+        final fresh = CancelToken();
+        final response = await reborn.get('/echo', cancelToken: fresh);
+        expect(response.statusCode, 200);
+        expect(fresh.isCancelled, isFalse);
+      },
+      skip: skipReason,
+    );
 
     test('uploads a streamed body', () async {
       final response = await client.post(
@@ -766,32 +787,36 @@ void main() {
       expect(response.bodyToJson(), {'received': 131072});
     }, skip: skipReason);
 
-    test('a streamed upload stopped at the engine\'s depth is resumed', () async {
-      // A first chunk larger than the engine buffers at once (a megabyte of a
-      // body whose length it was not told, eight of one it was) stops the
-      // source there, and the rest is only sent once the engine asks for more.
-      Stream<Uint8List> body(int first, int rest) async* {
-        yield Uint8List(first);
-        for (var left = rest; left > 0; left -= 65536) {
-          yield Uint8List(left < 65536 ? left : 65536);
+    test(
+      'a streamed upload stopped at the engine\'s depth is resumed',
+      () async {
+        // A first chunk larger than the engine buffers at once (a megabyte of a
+        // body whose length it was not told, eight of one it was) stops the
+        // source there, and the rest is only sent once the engine asks for more.
+        Stream<Uint8List> body(int first, int rest) async* {
+          yield Uint8List(first);
+          for (var left = rest; left > 0; left -= 65536) {
+            yield Uint8List(left < 65536 ? left : 65536);
+          }
         }
-      }
 
-      const mib = 1024 * 1024;
-      for (final (first, rest, sized) in const [
-        (mib + mib ~/ 2, mib + mib ~/ 2 + 5, false),
-        (9 * mib, 3 * mib, true),
-      ]) {
-        final response = await client.post(
-          '/upload',
-          body: HttpBody.stream(
-            body(first, rest),
-            contentLength: sized ? first + rest : null,
-          ),
-        );
-        expect(response.bodyToJson(), {'received': first + rest});
-      }
-    }, skip: skipReason);
+        const mib = 1024 * 1024;
+        for (final (first, rest, sized) in const [
+          (mib + mib ~/ 2, mib + mib ~/ 2 + 5, false),
+          (9 * mib, 3 * mib, true),
+        ]) {
+          final response = await client.post(
+            '/upload',
+            body: HttpBody.stream(
+              body(first, rest),
+              contentLength: sized ? first + rest : null,
+            ),
+          );
+          expect(response.bodyToJson(), {'received': first + rest});
+        }
+      },
+      skip: skipReason,
+    );
 
     test('an in-memory body arrives intact', () async {
       // Either side of the size from which the engine keeps the block Dart
@@ -840,16 +865,20 @@ void main() {
       expect(cleared.body, isNot(contains('sid=abc123')));
     }, skip: skipReason);
 
-    test('sends a cookie set through the API, and flushes an in-memory jar', () async {
-      client.setCookie(
-        const Cookie(name: 'theme', value: 'dark', domain: '127.0.0.1'),
-      );
-      addTearDown(client.clearCookies);
-      final replay = await client.get('/readcookie');
-      expect(replay.body, contains('theme=dark'));
-      // Nothing to write for a jar that lives in memory; it must still be safe.
-      client.flushCookies();
-    }, skip: skipReason);
+    test(
+      'sends a cookie set through the API, and flushes an in-memory jar',
+      () async {
+        client.setCookie(
+          const Cookie(name: 'theme', value: 'dark', domain: '127.0.0.1'),
+        );
+        addTearDown(client.clearCookies);
+        final replay = await client.get('/readcookie');
+        expect(replay.body, contains('theme=dark'));
+        // Nothing to write for a jar that lives in memory; it must still be safe.
+        client.flushCookies();
+      },
+      skip: skipReason,
+    );
 
     test('sends default and per-request headers, with override', () async {
       final configured = NitroHttpClient(
@@ -977,42 +1006,47 @@ void main() {
       expect(stats.revalidationCount, greaterThan(0));
     }, skip: skipReason);
 
-    test('onlyIfCached fails on a cold key and succeeds on a warm one',
-        () async {
-      final dir = Directory.systemTemp.createTempSync('nitro_http_cache_only');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      NitroHttp.configureCache(
-        HttpCacheConfig(directory: dir.path, maxSizeBytes: 4 << 20),
-      );
-      addTearDown(NitroHttp.clearCache);
+    test(
+      'onlyIfCached fails on a cold key and succeeds on a warm one',
+      () async {
+        final dir = Directory.systemTemp.createTempSync(
+          'nitro_http_cache_only',
+        );
+        addTearDown(() => dir.deleteSync(recursive: true));
+        NitroHttp.configureCache(
+          HttpCacheConfig(directory: dir.path, maxSizeBytes: 4 << 20),
+        );
+        addTearDown(NitroHttp.clearCache);
 
-      final cached = NitroHttpClient(
-        settings: ClientSettings(
-          baseUrl: server.url(''),
-          cacheSettings: const CacheSettings(enabled: true),
-        ),
-      );
-      addTearDown(cached.dispose);
+        final cached = NitroHttpClient(
+          settings: ClientSettings(
+            baseUrl: server.url(''),
+            cacheSettings: const CacheSettings(enabled: true),
+          ),
+        );
+        addTearDown(cached.dispose);
 
-      // This is what makes offline UI possible: a miss is an error, never a
-      // network request.
-      await expectLater(
-        cached.get(
+        // This is what makes offline UI possible: a miss is an error, never a
+        // network request.
+        await expectLater(
+          cached.get(
+            '/cache/60',
+            options: const RequestOptions(cacheMode: CacheMode.onlyIfCached),
+          ),
+          throwsA(isA<NitroHttpCacheMissException>()),
+        );
+        expect(server.hits['/cache/60'], isNull);
+
+        await cached.get('/cache/60');
+        final warm = await cached.get(
           '/cache/60',
           options: const RequestOptions(cacheMode: CacheMode.onlyIfCached),
-        ),
-        throwsA(isA<NitroHttpCacheMissException>()),
-      );
-      expect(server.hits['/cache/60'], isNull);
-
-      await cached.get('/cache/60');
-      final warm = await cached.get(
-        '/cache/60',
-        options: const RequestOptions(cacheMode: CacheMode.onlyIfCached),
-      );
-      expect(warm.body, 'cached-body-60');
-      expect(warm.fromCache, isTrue);
-    }, skip: skipReason);
+        );
+        expect(warm.body, 'cached-body-60');
+        expect(warm.fromCache, isTrue);
+      },
+      skip: skipReason,
+    );
 
     test('prefetch warms the cache so the next request is a hit', () async {
       final dir = Directory.systemTemp.createTempSync('nitro_http_prefetch');
@@ -1064,10 +1098,7 @@ void main() {
 
       test('configures the client the static verbs and fetch() use', () async {
         NitroHttp.init(
-          ClientSettings(
-            baseUrl: server.url(''),
-            userAgent: 'init-test/1.0',
-          ),
+          ClientSettings(baseUrl: server.url(''), userAgent: 'init-test/1.0'),
         );
 
         // baseUrl came from init, so a relative path resolves at all — which is
@@ -1081,29 +1112,45 @@ void main() {
         expect((headers['user-agent'] as List).first, 'init-test/1.0');
       }, skip: skipReason);
 
-      test('preconnect reaches a live origin and shrugs off a dead one', () async {
-        NitroHttp.init(ClientSettings(baseUrl: server.url('')));
-        final before = server.hits['/echo'] ?? 0;
-        await NitroHttp.preconnectOnAppStart([
-          server.url('/echo'),
-          'http://127.0.0.1:1/',
-        ]);
-        expect(server.hits['/echo'], before + 1);
-      }, skip: skipReason);
+      test(
+        'preconnect reaches a live origin and shrugs off a dead one',
+        () async {
+          NitroHttp.init(ClientSettings(baseUrl: server.url('')));
+          final before = server.hits['/echo'] ?? 0;
+          await NitroHttp.preconnectOnAppStart([
+            server.url('/echo'),
+            'http://127.0.0.1:1/',
+          ]);
+          expect(server.hits['/echo'], before + 1);
+        },
+        skip: skipReason,
+      );
 
-      test('calling it again replaces and disposes the previous client', () async {
-        NitroHttp.init(ClientSettings(baseUrl: server.url('')));
-        final first = NitroHttp.defaultClient;
-        expect(first.isDisposed, isFalse);
+      test(
+        'calling it again replaces and disposes the previous client',
+        () async {
+          NitroHttp.init(ClientSettings(baseUrl: server.url('')));
+          final first = NitroHttp.defaultClient;
+          expect(first.isDisposed, isFalse);
 
-        NitroHttp.init(ClientSettings(baseUrl: server.url('')));
-        final second = NitroHttp.defaultClient;
+          NitroHttp.init(ClientSettings(baseUrl: server.url('')));
+          final second = NitroHttp.defaultClient;
 
-        expect(identical(first, second), isFalse, reason: 'must be a new client');
-        expect(first.isDisposed, isTrue, reason: 'the old one must be disposed');
-        // The replacement is usable, so the swap did not break the engine.
-        expect((await NitroHttp.get('/echo')).statusCode, 200);
-      }, skip: skipReason);
+          expect(
+            identical(first, second),
+            isFalse,
+            reason: 'must be a new client',
+          );
+          expect(
+            first.isDisposed,
+            isTrue,
+            reason: 'the old one must be disposed',
+          );
+          // The replacement is usable, so the swap did not break the engine.
+          expect((await NitroHttp.get('/echo')).statusCode, 200);
+        },
+        skip: skipReason,
+      );
 
       test('getStream streams from the default client', () async {
         NitroHttp.init(ClientSettings(baseUrl: server.url('')));
@@ -1152,60 +1199,83 @@ void main() {
       client = null;
     });
 
-    test('the DEFAULT settings verify a real certificate chain', () => skipIfOffline(() async {
-      client = NitroHttpClient(
-        settings: const ClientSettings(timeout: Duration(seconds: 30)),
-      );
-      final res = await client!.get('https://example.com/');
-      expect(res.statusCode, 200);
-      expect(res.bodyBytes, isNotEmpty);
-    }), skip: tlsSkipReason);
+    test(
+      'the DEFAULT settings verify a real certificate chain',
+      () => skipIfOffline(() async {
+        client = NitroHttpClient(
+          settings: const ClientSettings(timeout: Duration(seconds: 30)),
+        );
+        final res = await client!.get('https://example.com/');
+        expect(res.statusCode, 200);
+        expect(res.bodyBytes, isNotEmpty);
+      }),
+      skip: tlsSkipReason,
+    );
 
-    test('RootCaSource.bundled() verifies the same chain', () => skipIfOffline(() async {
-      client = NitroHttpClient(
-        settings: const ClientSettings(
-          timeout: Duration(seconds: 30),
-          tlsSettings: TlsSettings(rootCaSource: RootCaSource.bundled()),
-        ),
-      );
-      expect((await client!.get('https://example.com/')).statusCode, 200);
-    }), skip: tlsSkipReason);
+    test(
+      'RootCaSource.bundled() verifies the same chain',
+      () => skipIfOffline(() async {
+        client = NitroHttpClient(
+          settings: const ClientSettings(
+            timeout: Duration(seconds: 30),
+            tlsSettings: TlsSettings(rootCaSource: RootCaSource.bundled()),
+          ),
+        );
+        expect((await client!.get('https://example.com/')).statusCode, 200);
+      }),
+      skip: tlsSkipReason,
+    );
 
-    test('RootCaSource.platform() verifies the same chain', () => skipIfOffline(() async {
-      // The exact configuration that was broken: `platform` is the default, so
-      // a regression here breaks every app that never touched TlsSettings.
-      client = NitroHttpClient(
-        settings: const ClientSettings(
-          timeout: Duration(seconds: 30),
-          tlsSettings: TlsSettings(rootCaSource: RootCaSource.platform()),
-        ),
-      );
-      expect((await client!.get('https://example.com/')).statusCode, 200);
-    }), skip: tlsSkipReason);
+    test(
+      'RootCaSource.platform() verifies the same chain',
+      () => skipIfOffline(() async {
+        // The exact configuration that was broken: `platform` is the default, so
+        // a regression here breaks every app that never touched TlsSettings.
+        client = NitroHttpClient(
+          settings: const ClientSettings(
+            timeout: Duration(seconds: 30),
+            tlsSettings: TlsSettings(rootCaSource: RootCaSource.platform()),
+          ),
+        );
+        expect((await client!.get('https://example.com/')).statusCode, 200);
+      }),
+      skip: tlsSkipReason,
+    );
 
-    test('an untrusted chain is still REJECTED', () => skipIfSiteDown(() async {
-      // The other half of the guard. Installing a CA bundle is only correct if
-      // it still refuses a bad certificate — a fix that trusted everything
-      // would pass the three tests above and be far worse than the bug.
-      client = NitroHttpClient(
-        settings: const ClientSettings(timeout: Duration(seconds: 10)),
-      );
-      try {
-        final res = await client!.get('https://self-signed.badssl.com/');
-        fail('an untrusted chain was accepted (status ${res.statusCode})');
-      } on NitroHttpCertificateException {
-        // Refused, as it must be.
-      }
-    }), skip: tlsSkipReason);
+    test(
+      'an untrusted chain is still REJECTED',
+      () => skipIfSiteDown(() async {
+        // The other half of the guard. Installing a CA bundle is only correct if
+        // it still refuses a bad certificate — a fix that trusted everything
+        // would pass the three tests above and be far worse than the bug.
+        client = NitroHttpClient(
+          settings: const ClientSettings(timeout: Duration(seconds: 10)),
+        );
+        try {
+          final res = await client!.get('https://self-signed.badssl.com/');
+          fail('an untrusted chain was accepted (status ${res.statusCode})');
+        } on NitroHttpCertificateException {
+          // Refused, as it must be.
+        }
+      }),
+      skip: tlsSkipReason,
+    );
 
-    test('verification can be disabled deliberately', () => skipIfSiteDown(() async {
-      client = NitroHttpClient(
-        settings: const ClientSettings(
-          timeout: Duration(seconds: 10),
-          tlsSettings: TlsSettings.insecure(),
-        ),
-      );
-      expect((await client!.get('https://self-signed.badssl.com/')).statusCode, 200);
-    }), skip: tlsSkipReason);
+    test(
+      'verification can be disabled deliberately',
+      () => skipIfSiteDown(() async {
+        client = NitroHttpClient(
+          settings: const ClientSettings(
+            timeout: Duration(seconds: 10),
+            tlsSettings: TlsSettings.insecure(),
+          ),
+        );
+        expect(
+          (await client!.get('https://self-signed.badssl.com/')).statusCode,
+          200,
+        );
+      }),
+      skip: tlsSkipReason,
+    );
   });
 }

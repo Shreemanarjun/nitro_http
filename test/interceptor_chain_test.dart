@@ -72,7 +72,9 @@ void main() {
   });
 
   test('the interceptor list is exposed unmodifiably', () {
-    final chain = InterceptorChain(<Interceptor>[const DelegatingInterceptor()]);
+    final chain = InterceptorChain(<Interceptor>[
+      const DelegatingInterceptor(),
+    ]);
 
     expect(chain.interceptors, hasLength(1));
     expect(chain.isEmpty, isFalse);
@@ -123,11 +125,7 @@ void main() {
       final chain = InterceptorChain(<Interceptor>[
         _Recorder('a', log),
         _Recorder('b', log),
-        _Recorder(
-          'c',
-          log,
-          onFailure: (_) async => Interceptor.next(recovery),
-        ),
+        _Recorder('c', log, onFailure: (_) async => Interceptor.next(recovery)),
       ]);
 
       await chain.runOnError(NitroHttpProtocolException());
@@ -238,33 +236,44 @@ void main() {
       );
     });
 
-    test('resolve in beforeRequest answers without touching the network', () async {
-      final canned = fakeTextResponse(status: 203);
-      final log = <String>[];
-      final chain = InterceptorChain(<Interceptor>[
-        _Recorder('a', log, onRequest: (_) async => Interceptor.resolve(canned)),
-        _Recorder('b', log),
-      ]);
+    test(
+      'resolve in beforeRequest answers without touching the network',
+      () async {
+        final canned = fakeTextResponse(status: 203);
+        final log = <String>[];
+        final chain = InterceptorChain(<Interceptor>[
+          _Recorder(
+            'a',
+            log,
+            onRequest: (_) async => Interceptor.resolve(canned),
+          ),
+          _Recorder('b', log),
+        ]);
 
-      final outcome = await chain.runBeforeRequest(fakeRequest());
+        final outcome = await chain.runBeforeRequest(fakeRequest());
 
-      expect(log, <String>['a.beforeRequest']);
-      expect(
-        outcome,
-        isA<InterceptorRecovered<HttpRequest>>().having(
-          (o) => o.response,
-          'response',
-          same(canned),
-        ),
-      );
-    });
+        expect(log, <String>['a.beforeRequest']);
+        expect(
+          outcome,
+          isA<InterceptorRecovered<HttpRequest>>().having(
+            (o) => o.response,
+            'response',
+            same(canned),
+          ),
+        );
+      },
+    );
 
     test('resolve in onError turns the failure into a response', () async {
       final canned = fakeTextResponse(status: 200);
       final log = <String>[];
       final chain = InterceptorChain(<Interceptor>[
         _Recorder('a', log),
-        _Recorder('b', log, onFailure: (_) async => Interceptor.resolve(canned)),
+        _Recorder(
+          'b',
+          log,
+          onFailure: (_) async => Interceptor.resolve(canned),
+        ),
       ]);
 
       final outcome = await chain.runOnError(NitroHttpProtocolException());
@@ -280,25 +289,28 @@ void main() {
       );
     });
 
-    test('a next() candidate in onError recovers once the chain finishes', () async {
-      final candidate = fakeTextResponse(status: 200);
-      final chain = InterceptorChain(<Interceptor>[
-        DelegatingInterceptor(
-          onFailure: (_) async => Interceptor.next(candidate),
-        ),
-      ]);
+    test(
+      'a next() candidate in onError recovers once the chain finishes',
+      () async {
+        final candidate = fakeTextResponse(status: 200);
+        final chain = InterceptorChain(<Interceptor>[
+          DelegatingInterceptor(
+            onFailure: (_) async => Interceptor.next(candidate),
+          ),
+        ]);
 
-      final outcome = await chain.runOnError(NitroHttpProtocolException());
+        final outcome = await chain.runOnError(NitroHttpProtocolException());
 
-      expect(
-        outcome,
-        isA<InterceptorRecovered<HttpResponse>>().having(
-          (o) => o.response,
-          'response',
-          same(candidate),
-        ),
-      );
-    });
+        expect(
+          outcome,
+          isA<InterceptorRecovered<HttpResponse>>().having(
+            (o) => o.response,
+            'response',
+            same(candidate),
+          ),
+        );
+      },
+    );
 
     test('an outer interceptor may replace an inner candidate', () async {
       final inner = fakeTextResponse(status: 500);
@@ -320,26 +332,29 @@ void main() {
       );
     });
 
-    test('stop with a candidate already recorded uses that candidate', () async {
-      final candidate = fakeTextResponse(status: 200);
-      final chain = InterceptorChain(<Interceptor>[
-        DelegatingInterceptor(onFailure: (_) async => Interceptor.stop()),
-        DelegatingInterceptor(
-          onFailure: (_) async => Interceptor.next(candidate),
-        ),
-      ]);
+    test(
+      'stop with a candidate already recorded uses that candidate',
+      () async {
+        final candidate = fakeTextResponse(status: 200);
+        final chain = InterceptorChain(<Interceptor>[
+          DelegatingInterceptor(onFailure: (_) async => Interceptor.stop()),
+          DelegatingInterceptor(
+            onFailure: (_) async => Interceptor.next(candidate),
+          ),
+        ]);
 
-      final outcome = await chain.runOnError(NitroHttpProtocolException());
+        final outcome = await chain.runOnError(NitroHttpProtocolException());
 
-      expect(
-        outcome,
-        isA<InterceptorShortCircuit<HttpResponse>>().having(
-          (o) => o.value,
-          'value',
-          same(candidate),
-        ),
-      );
-    });
+        expect(
+          outcome,
+          isA<InterceptorShortCircuit<HttpResponse>>().having(
+            (o) => o.value,
+            'value',
+            same(candidate),
+          ),
+        );
+      },
+    );
   });
 
   group('unhandled failures', () {
@@ -383,28 +398,31 @@ void main() {
       expect(thrown.stackTrace, isNotNull);
     });
 
-    test('a foreign object is wrapped, carrying the request and the original text', () async {
-      final request = fakeRequest(url: 'https://wrapped.test/');
-      final chain = InterceptorChain(<Interceptor>[
-        DelegatingInterceptor(
-          onRequest: (_) async => throw const FormatException('nope'),
-        ),
-      ]);
+    test(
+      'a foreign object is wrapped, carrying the request and the original text',
+      () async {
+        final request = fakeRequest(url: 'https://wrapped.test/');
+        final chain = InterceptorChain(<Interceptor>[
+          DelegatingInterceptor(
+            onRequest: (_) async => throw const FormatException('nope'),
+          ),
+        ]);
 
-      await expectLater(
-        () => chain.runBeforeRequest(request),
-        throwsA(
-          isA<NitroHttpUnknownException>()
-              .having((e) => e.request, 'request', same(request))
-              .having(
-                (e) => e.engineMessage,
-                'engineMessage',
-                contains('interceptor threw: FormatException: nope'),
-              )
-              .having((e) => e.stackTrace, 'stackTrace', isNotNull),
-        ),
-      );
-    });
+        await expectLater(
+          () => chain.runBeforeRequest(request),
+          throwsA(
+            isA<NitroHttpUnknownException>()
+                .having((e) => e.request, 'request', same(request))
+                .having(
+                  (e) => e.engineMessage,
+                  'engineMessage',
+                  contains('interceptor threw: FormatException: nope'),
+                )
+                .having((e) => e.stackTrace, 'stackTrace', isNotNull),
+          ),
+        );
+      },
+    );
 
     test('a foreign object thrown from afterResponse is wrapped too', () async {
       final response = fakeTextResponse();
@@ -424,37 +442,40 @@ void main() {
       );
     });
 
-    test('a foreign object thrown from onError is wrapped, not swallowed', () async {
-      final chain = InterceptorChain(<Interceptor>[
-        DelegatingInterceptor(onFailure: (_) async => throw StateError('x')),
-      ]);
+    test(
+      'a foreign object thrown from onError is wrapped, not swallowed',
+      () async {
+        final chain = InterceptorChain(<Interceptor>[
+          DelegatingInterceptor(onFailure: (_) async => throw StateError('x')),
+        ]);
 
-      await expectLater(
-        () => chain.runOnError(NitroHttpProtocolException()),
-        throwsA(isA<NitroHttpUnknownException>()),
+        await expectLater(
+          () => chain.runOnError(NitroHttpProtocolException()),
+          throwsA(isA<NitroHttpUnknownException>()),
+        );
+      },
+    );
+  });
+
+  test(
+    'DelegatingInterceptor falls back to the pass-through defaults',
+    () async {
+      const interceptor = DelegatingInterceptor();
+      final request = fakeRequest();
+
+      expect(
+        (await interceptor.beforeRequest(request)).disposition,
+        InterceptorDisposition.next,
       );
-    });
-  });
-
-  test('DelegatingInterceptor falls back to the pass-through defaults', () async {
-    const interceptor = DelegatingInterceptor();
-    final request = fakeRequest();
-
-    expect(
-      (await interceptor.beforeRequest(request)).disposition,
-      InterceptorDisposition.next,
-    );
-    expect(
-      (await interceptor.afterResponse(fakeTextResponse())).disposition,
-      InterceptorDisposition.next,
-    );
-    expect(
-      (await interceptor.onError(NitroHttpProtocolException())).disposition,
-      InterceptorDisposition.next,
-    );
-    expect(
-      Interceptor.next<int>(1).toString(),
-      'InterceptorResult(next)',
-    );
-  });
+      expect(
+        (await interceptor.afterResponse(fakeTextResponse())).disposition,
+        InterceptorDisposition.next,
+      );
+      expect(
+        (await interceptor.onError(NitroHttpProtocolException())).disposition,
+        InterceptorDisposition.next,
+      );
+      expect(Interceptor.next<int>(1).toString(), 'InterceptorResult(next)');
+    },
+  );
 }

@@ -157,9 +157,10 @@ final class NativeWsFrameDemux implements WsFrameDemux {
   }
 
   @override
-  Stream<WsFrameEvent> frames(int socketId) => _controllers
-      .putIfAbsent(socketId, () => StreamController<WsFrameEvent>())
-      .stream;
+  Stream<WsFrameEvent> frames(int socketId) =>
+      _controllers
+          .putIfAbsent(socketId, () => StreamController<WsFrameEvent>())
+          .stream;
 
   @override
   void release(int socketId) {

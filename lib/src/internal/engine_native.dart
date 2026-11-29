@@ -37,8 +37,7 @@ final class NativeEngineExecutor implements EngineExecutor {
   void configureCache(RawCacheConfig config) => _native.configureCache(config);
 
   @override
-  Future<RawResponse> prefetch(RawRequest request) =>
-      _native.prefetch(request);
+  Future<RawResponse> prefetch(RawRequest request) => _native.prefetch(request);
 
   @override
   void clearCache() => _native.clearCache();

@@ -40,9 +40,10 @@ void main() {
   });
 
   test('whenCancelled still completes when cancel runs twice', () async {
-    final token = CancelToken()
-      ..cancel()
-      ..cancel();
+    final token =
+        CancelToken()
+          ..cancel()
+          ..cancel();
 
     await expectLater(token.whenCancelled, completes);
   });

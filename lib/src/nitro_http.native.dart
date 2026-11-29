@@ -48,14 +48,7 @@ enum RawMethod { get, head, post, put, delete, patch, options, trace, custom }
 
 /// What the caller *asks* for.
 @HybridEnum()
-enum RawHttpVersionPref {
-  auto,
-  http11Only,
-  http2,
-  http2Only,
-  http3,
-  http3Only,
-}
+enum RawHttpVersionPref { auto, http11Only, http2, http2Only, http3, http3Only }
 
 /// What was actually negotiated.
 @HybridEnum()
@@ -868,7 +861,10 @@ abstract class NitroHttpNative extends HybridObject {
   /// the plain path it measured 9–12 % *slower* than it (serial and burst,
   /// 0.7.9, `coalescer_ab_test`), so it was removed.
   @nitroNativeAsync
-  Future<RawResponse> sendBuffered(RawRequest request, @zeroCopy Uint8List body);
+  Future<RawResponse> sendBuffered(
+    RawRequest request,
+    @zeroCopy Uint8List body,
+  );
 
   @nitroNativeAsync
   Future<RawResponseHead> startStreamed(
@@ -983,6 +979,7 @@ abstract class NitroHttpNative extends HybridObject {
   int wsSend(int opcode, @zeroCopy Uint8List payload);
 
   void wsClose(int code, String reason);
+
   /// Frame flow control and payload release — [ackedFrames] carries the same
   /// meaning as `grantCredit`'s `ackedChunks`.
   void wsGrantCredit(int frameCount, int ackedFrames);

@@ -40,16 +40,25 @@ class TlsFixture {
     final pubPath = '${dir.path}/server.pub';
     final derPath = '${dir.path}/server.spki.der';
     File(pubPath).writeAsStringSync(
-        _run('openssl', ['x509', '-in', certPath, '-pubkey', '-noout']));
+      _run('openssl', ['x509', '-in', certPath, '-pubkey', '-noout']),
+    );
     _run('openssl', [
-      'pkey', '-pubin', '-in', pubPath, '-outform', 'der', '-out', derPath,
+      'pkey',
+      '-pubin',
+      '-in',
+      pubPath,
+      '-outform',
+      'der',
+      '-out',
+      derPath,
     ]);
     // Binary digest, so stdout must not be decoded as text.
-    final digest = Process.runSync(
-      'openssl',
-      ['dgst', '-sha256', '-binary', derPath],
-      stdoutEncoding: null,
-    );
+    final digest = Process.runSync('openssl', [
+      'dgst',
+      '-sha256',
+      '-binary',
+      derPath,
+    ], stdoutEncoding: null);
     return base64Encode(digest.stdout as List<int>);
   }
 
@@ -94,9 +103,21 @@ class TlsTestServer {
     final p = dir.path;
 
     // CA
-    _run('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes',
-      '-keyout', '$p/ca.key', '-out', '$p/ca.crt', '-days', '2',
-      '-subj', '/CN=nitro_http test CA']);
+    _run('openssl', [
+      'req',
+      '-x509',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-keyout',
+      '$p/ca.key',
+      '-out',
+      '$p/ca.crt',
+      '-days',
+      '2',
+      '-subj',
+      '/CN=nitro_http test CA',
+    ]);
 
     // Names only, deliberately no `IP:127.0.0.1`. Connecting by address then
     // fails verification unless something supplies a name, which is what makes
@@ -105,22 +126,67 @@ class TlsTestServer {
     //
     // `sni-only.invalid` resolves nowhere, so validating against it proves the
     // name and the address came from different places.
-    File('$p/server.ext').writeAsStringSync(
-        'subjectAltName=DNS:localhost,DNS:sni-only.invalid\n');
-    _run('openssl', ['req', '-newkey', 'rsa:2048', '-nodes',
-      '-keyout', '$p/server.key', '-out', '$p/server.csr',
-      '-subj', '/CN=localhost']);
-    _run('openssl', ['x509', '-req', '-in', '$p/server.csr',
-      '-CA', '$p/ca.crt', '-CAkey', '$p/ca.key', '-CAcreateserial',
-      '-out', '$p/server.crt', '-days', '2', '-extfile', '$p/server.ext']);
+    File(
+      '$p/server.ext',
+    ).writeAsStringSync('subjectAltName=DNS:localhost,DNS:sni-only.invalid\n');
+    _run('openssl', [
+      'req',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-keyout',
+      '$p/server.key',
+      '-out',
+      '$p/server.csr',
+      '-subj',
+      '/CN=localhost',
+    ]);
+    _run('openssl', [
+      'x509',
+      '-req',
+      '-in',
+      '$p/server.csr',
+      '-CA',
+      '$p/ca.crt',
+      '-CAkey',
+      '$p/ca.key',
+      '-CAcreateserial',
+      '-out',
+      '$p/server.crt',
+      '-days',
+      '2',
+      '-extfile',
+      '$p/server.ext',
+    ]);
 
     // Client leaf for the mTLS test.
-    _run('openssl', ['req', '-newkey', 'rsa:2048', '-nodes',
-      '-keyout', '$p/client.key', '-out', '$p/client.csr',
-      '-subj', '/CN=nitro_http test client']);
-    _run('openssl', ['x509', '-req', '-in', '$p/client.csr',
-      '-CA', '$p/ca.crt', '-CAkey', '$p/ca.key', '-CAcreateserial',
-      '-out', '$p/client.crt', '-days', '2']);
+    _run('openssl', [
+      'req',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-keyout',
+      '$p/client.key',
+      '-out',
+      '$p/client.csr',
+      '-subj',
+      '/CN=nitro_http test client',
+    ]);
+    _run('openssl', [
+      'x509',
+      '-req',
+      '-in',
+      '$p/client.csr',
+      '-CA',
+      '$p/ca.crt',
+      '-CAkey',
+      '$p/ca.key',
+      '-CAcreateserial',
+      '-out',
+      '$p/client.crt',
+      '-days',
+      '2',
+    ]);
 
     return TlsFixture._(dir);
   }
@@ -130,9 +196,10 @@ class TlsTestServer {
     TlsFixture fixture, {
     bool requireClientCertificate = false,
   }) async {
-    final ctx = SecurityContext(withTrustedRoots: false)
-      ..useCertificateChain('${fixture.dir.path}/server.crt')
-      ..usePrivateKey('${fixture.dir.path}/server.key');
+    final ctx =
+        SecurityContext(withTrustedRoots: false)
+          ..useCertificateChain('${fixture.dir.path}/server.crt')
+          ..usePrivateKey('${fixture.dir.path}/server.key');
     if (requireClientCertificate) {
       // Both calls are needed: one advertises the acceptable issuer, the other
       // makes the handshake actually verify what the client sends.
@@ -166,10 +233,12 @@ class TlsTestServer {
       request.response
         ..statusCode = (requireClientCertificate && cert == null) ? 403 : 200
         ..headers.contentType = ContentType.json
-        ..write(jsonEncode({
-          'path': request.uri.path,
-          'clientCertificate': cert?.subject,
-        }));
+        ..write(
+          jsonEncode({
+            'path': request.uri.path,
+            'clientCertificate': cert?.subject,
+          }),
+        );
       await request.response.close();
     });
 

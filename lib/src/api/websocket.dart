@@ -75,6 +75,7 @@ final class NitroWebSocket implements WebSocket {
     Duration? pingInterval,
     Duration connectTimeout = const Duration(seconds: 30),
     int maxFrameBytes = 1 << 20,
+
     /// TLS for a `wss://` URL. Ignored for `ws://`.
     ///
     /// Defaults to the same thing a `NitroHttpClient` with untouched settings
@@ -225,10 +226,7 @@ final class NitroWebSocket implements WebSocket {
       case WsOpcode.transportError:
         // 1006 is the RFC's "abnormal closure, no close frame received", which
         // is exactly what a transport failure is.
-        _finish(
-          1006,
-          utf8.decode(frame.payload, allowMalformed: true),
-        );
+        _finish(1006, utf8.decode(frame.payload, allowMalformed: true));
         return;
       case WsOpcode.ping:
       case WsOpcode.pong:
@@ -251,9 +249,10 @@ final class NitroWebSocket implements WebSocket {
   static (int, String) _decodeClose(Uint8List payload) {
     if (payload.length < 2) return (1005, '');
     final code = (payload[0] << 8) | payload[1];
-    final reason = payload.length > 2
-        ? utf8.decode(payload.sublist(2), allowMalformed: true)
-        : '';
+    final reason =
+        payload.length > 2
+            ? utf8.decode(payload.sublist(2), allowMalformed: true)
+            : '';
     return (code, reason);
   }
 
@@ -299,9 +298,7 @@ final class NitroWebSocket implements WebSocket {
     if (code != null && code != 1000 && (code < 3000 || code > 4999)) {
       throw ArgumentError.value(code, 'code', 'must be 1000 or 3000-4999');
     }
-    final reasonBytes = reason == null
-        ? const <int>[]
-        : utf8.encode(reason);
+    final reasonBytes = reason == null ? const <int>[] : utf8.encode(reason);
     if (reasonBytes.length > 123) {
       throw ArgumentError.value(
         reason,

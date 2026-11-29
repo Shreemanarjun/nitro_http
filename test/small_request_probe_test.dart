@@ -52,8 +52,10 @@ void main() {
       final on = await p50(timings: true);
       final off = await p50(timings: false);
       // ignore: avoid_print
-      print('round $round  timings on: ${on.toStringAsFixed(0)} us   '
-          'timings off: ${off.toStringAsFixed(0)} us');
+      print(
+        'round $round  timings on: ${on.toStringAsFixed(0)} us   '
+        'timings off: ${off.toStringAsFixed(0)} us',
+      );
     }
 
     client.dispose();

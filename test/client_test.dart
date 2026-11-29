@@ -195,39 +195,48 @@ void main() {
       expect(client.settings, same(settings));
     });
 
-    test('reconfigure pushes a second configuration and swaps the settings', () {
-      final client = clientWith();
-      const replacement = ClientSettings(userAgent: 'ua/2', enableCompression: false);
+    test(
+      'reconfigure pushes a second configuration and swaps the settings',
+      () {
+        final client = clientWith();
+        const replacement = ClientSettings(
+          userAgent: 'ua/2',
+          enableCompression: false,
+        );
 
-      client.reconfigure(replacement);
+        client.reconfigure(replacement);
 
-      expect(executor.configs, hasLength(2));
-      expect(executor.configs.last.userAgent, 'ua/2');
-      expect(executor.configs.last.enableCompression, isFalse);
-      expect(client.settings, same(replacement));
-    });
+        expect(executor.configs, hasLength(2));
+        expect(executor.configs.last.userAgent, 'ua/2');
+        expect(executor.configs.last.enableCompression, isFalse);
+        expect(client.settings, same(replacement));
+      },
+    );
 
-    test('the base URL and query are resolved before the request is built', () async {
-      final client = clientWith(
-        settings: const ClientSettings(baseUrl: 'https://api.test/v1/'),
-      );
-      executor.bufferedResponses.add(rawResponse());
+    test(
+      'the base URL and query are resolved before the request is built',
+      () async {
+        final client = clientWith(
+          settings: const ClientSettings(baseUrl: 'https://api.test/v1/'),
+        );
+        executor.bufferedResponses.add(rawResponse());
 
-      await client.get(
-        'search',
-        query: <String, dynamic>{
-          'q': 'a b',
-          'tag': <String>['x', 'y'],
-          'skip': null,
-        },
-      );
+        await client.get(
+          'search',
+          query: <String, dynamic>{
+            'q': 'a b',
+            'tag': <String>['x', 'y'],
+            'skip': null,
+          },
+        );
 
-      final url = Uri.parse(executor.bufferedRequests.single.request.url);
-      expect(url.path, '/v1/search');
-      expect(url.queryParameters['q'], 'a b');
-      expect(url.queryParametersAll['tag'], <String>['x', 'y']);
-      expect(url.queryParameters.containsKey('skip'), isFalse);
-    });
+        final url = Uri.parse(executor.bufferedRequests.single.request.url);
+        expect(url.path, '/v1/search');
+        expect(url.queryParameters['q'], 'a b');
+        expect(url.queryParametersAll['tag'], <String>['x', 'y']);
+        expect(url.queryParameters.containsKey('skip'), isFalse);
+      },
+    );
   });
 
   group('interceptors', () {
@@ -265,7 +274,9 @@ void main() {
       final canned = fakeTextResponse(status: 200, body: 'cached');
       final client = clientWith(
         interceptors: <Interceptor>[
-          DelegatingInterceptor(onRequest: (_) async => Interceptor.resolve(canned)),
+          DelegatingInterceptor(
+            onRequest: (_) async => Interceptor.resolve(canned),
+          ),
         ],
       );
 
@@ -277,7 +288,9 @@ void main() {
       final canned = fakeTextResponse(status: 200, body: 'recovered');
       final client = clientWith(
         interceptors: <Interceptor>[
-          DelegatingInterceptor(onFailure: (_) async => Interceptor.resolve(canned)),
+          DelegatingInterceptor(
+            onFailure: (_) async => Interceptor.resolve(canned),
+          ),
         ],
       );
       executor.bufferedResponses.add(
@@ -309,53 +322,60 @@ void main() {
       sleep: (_) async {},
     );
 
-    test('a retryable status is re-sent, and the last response is returned', () async {
-      final client = clientWith(
-        settings: const ClientSettings(throwOnStatusCode: false),
-        interceptors: <Interceptor>[fastRetry()],
-      );
-      executor.bufferedResponses
-        ..add(rawResponse(status: 503, body: _bytes('first')))
-        ..add(rawResponse(status: 200, body: _bytes('second')));
-
-      final response = await client.get('https://a.test/');
-
-      expect(executor.bufferedRequests, hasLength(2));
-      expect(response.statusCode, 200);
-      expect(response.body, 'second');
-    });
-
-    test('retrying stops at maxRetries and surfaces the last failure', () async {
-      final client = clientWith(
-        settings: const ClientSettings(throwOnStatusCode: false),
-        interceptors: <Interceptor>[fastRetry(maxRetries: 2)],
-      );
-      for (var i = 0; i < 3; i++) {
-        executor.bufferedResponses.add(rawResponse(status: 503));
-      }
-
-      final response = await client.get('https://a.test/');
-
-      expect(executor.bufferedRequests, hasLength(3));
-      expect(response.statusCode, 503);
-    });
-
-    test('a transport failure is retried and rethrown once the budget runs out', () async {
-      final client = clientWith(
-        interceptors: <Interceptor>[fastRetry()],
-      );
-      for (var i = 0; i < 2; i++) {
-        executor.bufferedResponses.add(
-          rawResponse(kind: RawErrorKind.connectionReset, message: 'reset'),
+    test(
+      'a retryable status is re-sent, and the last response is returned',
+      () async {
+        final client = clientWith(
+          settings: const ClientSettings(throwOnStatusCode: false),
+          interceptors: <Interceptor>[fastRetry()],
         );
-      }
+        executor.bufferedResponses
+          ..add(rawResponse(status: 503, body: _bytes('first')))
+          ..add(rawResponse(status: 200, body: _bytes('second')));
 
-      await expectLater(
-        client.get('https://a.test/'),
-        throwsA(isA<NitroHttpConnectionException>()),
-      );
-      expect(executor.bufferedRequests, hasLength(2));
-    });
+        final response = await client.get('https://a.test/');
+
+        expect(executor.bufferedRequests, hasLength(2));
+        expect(response.statusCode, 200);
+        expect(response.body, 'second');
+      },
+    );
+
+    test(
+      'retrying stops at maxRetries and surfaces the last failure',
+      () async {
+        final client = clientWith(
+          settings: const ClientSettings(throwOnStatusCode: false),
+          interceptors: <Interceptor>[fastRetry(maxRetries: 2)],
+        );
+        for (var i = 0; i < 3; i++) {
+          executor.bufferedResponses.add(rawResponse(status: 503));
+        }
+
+        final response = await client.get('https://a.test/');
+
+        expect(executor.bufferedRequests, hasLength(3));
+        expect(response.statusCode, 503);
+      },
+    );
+
+    test(
+      'a transport failure is retried and rethrown once the budget runs out',
+      () async {
+        final client = clientWith(interceptors: <Interceptor>[fastRetry()]);
+        for (var i = 0; i < 2; i++) {
+          executor.bufferedResponses.add(
+            rawResponse(kind: RawErrorKind.connectionReset, message: 'reset'),
+          );
+        }
+
+        await expectLater(
+          client.get('https://a.test/'),
+          throwsA(isA<NitroHttpConnectionException>()),
+        );
+        expect(executor.bufferedRequests, hasLength(2));
+      },
+    );
 
     test('a cancellation is never retried', () async {
       final client = clientWith(
@@ -398,40 +418,48 @@ void main() {
       expect(response.statusCode, 503);
     });
 
-    test('a streamed body also refuses to replay after a transport failure', () async {
-      final client = clientWith(interceptors: <Interceptor>[fastRetry(maxRetries: 3)]);
-      executor.bufferedResponses.add(
-        rawResponse(kind: RawErrorKind.connectionReset, message: 'reset'),
-      );
+    test(
+      'a streamed body also refuses to replay after a transport failure',
+      () async {
+        final client = clientWith(
+          interceptors: <Interceptor>[fastRetry(maxRetries: 3)],
+        );
+        executor.bufferedResponses.add(
+          rawResponse(kind: RawErrorKind.connectionReset, message: 'reset'),
+        );
 
-      await expectLater(
-        client.post(
-          'https://a.test/',
-          body: HttpBody.stream(const Stream<List<int>>.empty()),
-        ),
-        throwsA(isA<NitroHttpConnectionException>()),
-      );
-      expect(executor.bufferedRequests, hasLength(1));
-    });
-
-    test('beforeRetry returning null gives up with the original response', () async {
-      final client = clientWith(
-        settings: const ClientSettings(throwOnStatusCode: false),
-        interceptors: <Interceptor>[
-          RetryInterceptor(
-            delay: (_) => Duration.zero,
-            sleep: (_) async {},
-            beforeRetry: (_, _) => null,
+        await expectLater(
+          client.post(
+            'https://a.test/',
+            body: HttpBody.stream(const Stream<List<int>>.empty()),
           ),
-        ],
-      );
-      executor.bufferedResponses.add(rawResponse(status: 503));
+          throwsA(isA<NitroHttpConnectionException>()),
+        );
+        expect(executor.bufferedRequests, hasLength(1));
+      },
+    );
 
-      final response = await client.get('https://a.test/');
+    test(
+      'beforeRetry returning null gives up with the original response',
+      () async {
+        final client = clientWith(
+          settings: const ClientSettings(throwOnStatusCode: false),
+          interceptors: <Interceptor>[
+            RetryInterceptor(
+              delay: (_) => Duration.zero,
+              sleep: (_) async {},
+              beforeRetry: (_, _) => null,
+            ),
+          ],
+        );
+        executor.bufferedResponses.add(rawResponse(status: 503));
 
-      expect(executor.bufferedRequests, hasLength(1));
-      expect(response.statusCode, 503);
-    });
+        final response = await client.get('https://a.test/');
+
+        expect(executor.bufferedRequests, hasLength(1));
+        expect(response.statusCode, 503);
+      },
+    );
 
     test('without a retry interceptor nothing is re-sent', () async {
       final client = clientWith(
@@ -446,44 +474,48 @@ void main() {
   });
 
   group('cookies', () {
-    test('cookiesFor filters by domain, path and scheme; allCookies does not', () {
-      final client = clientWith();
-      executor.jar = <RawCookie>[
-        _cookie(name: 'root'),
-        _cookie(name: 'scoped', path: '/api'),
-        _cookie(name: 'elsewhere', path: '/admin'),
-        _cookie(name: 'otherhost', domain: 'other.test'),
-        _cookie(name: 'secureOnly', secure: true),
-      ];
+    test(
+      'cookiesFor filters by domain, path and scheme; allCookies does not',
+      () {
+        final client = clientWith();
+        executor.jar = <RawCookie>[
+          _cookie(name: 'root'),
+          _cookie(name: 'scoped', path: '/api'),
+          _cookie(name: 'elsewhere', path: '/admin'),
+          _cookie(name: 'otherhost', domain: 'other.test'),
+          _cookie(name: 'secureOnly', secure: true),
+        ];
 
-      expect(
-        client
-            .cookiesFor(Uri.parse('http://example.com/api/v1'))
-            .map((c) => c.name),
-        <String>['root', 'scoped'],
-      );
-      expect(
-        client
-            .cookiesFor(Uri.parse('https://example.com/api/v1'))
-            .map((c) => c.name),
-        <String>['root', 'scoped', 'secureOnly'],
-      );
-      expect(client.allCookies().map((c) => c.name), <String>[
-        'root',
-        'scoped',
-        'elsewhere',
-        'otherhost',
-        'secureOnly',
-      ]);
-      expect(executor.cookieQueries.last, '');
-    });
+        expect(
+          client
+              .cookiesFor(Uri.parse('http://example.com/api/v1'))
+              .map((c) => c.name),
+          <String>['root', 'scoped'],
+        );
+        expect(
+          client
+              .cookiesFor(Uri.parse('https://example.com/api/v1'))
+              .map((c) => c.name),
+          <String>['root', 'scoped', 'secureOnly'],
+        );
+        expect(client.allCookies().map((c) => c.name), <String>[
+          'root',
+          'scoped',
+          'elsewhere',
+          'otherhost',
+          'secureOnly',
+        ]);
+        expect(executor.cookieQueries.last, '');
+      },
+    );
 
     test('setCookie, clearCookies and flushCookies reach the engine', () {
-      final client = clientWith()
-        ..setCookie(const Cookie(name: 'a', value: '1', domain: 'x.test'))
-        ..clearCookies()
-        ..flushCookies()
-        ..cancelAll();
+      final client =
+          clientWith()
+            ..setCookie(const Cookie(name: 'a', value: '1', domain: 'x.test'))
+            ..clearCookies()
+            ..flushCookies()
+            ..cancelAll();
 
       expect(client.isDisposed, isFalse);
       expect(executor.cookiesSet.single.name, 'a');
@@ -495,15 +527,19 @@ void main() {
   });
 
   group('disposal', () {
-    test('dispose cancels in-flight work, disposes the executor, and is idempotent', () {
-      final client = clientWith()
-        ..dispose()
-        ..dispose();
+    test(
+      'dispose cancels in-flight work, disposes the executor, and is idempotent',
+      () {
+        final client =
+            clientWith()
+              ..dispose()
+              ..dispose();
 
-      expect(client.isDisposed, isTrue);
-      expect(executor.cancelAllCount, 1);
-      expect(executor.disposeCount, 1);
-    });
+        expect(client.isDisposed, isTrue);
+        expect(executor.cancelAllCount, 1);
+        expect(executor.disposeCount, 1);
+      },
+    );
 
     test('every entry point refuses to work after disposal', () async {
       final client = clientWith()..dispose();

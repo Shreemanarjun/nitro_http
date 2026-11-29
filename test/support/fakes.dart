@@ -215,8 +215,8 @@ final class FakeRequestExecutor implements RequestExecutor {
   void releaseCancelToken(int tokenId) => releasedTokens.add(tokenId);
 
   @override
-  void grantCredit(int requestId, int chunkCount, int ackedChunks) => credits
-      .add((
+  void grantCredit(int requestId, int chunkCount, int ackedChunks) =>
+      credits.add((
         requestId: requestId,
         chunkCount: chunkCount,
         ackedChunks: ackedChunks,
@@ -294,11 +294,8 @@ final class FakeStreamDemux implements StreamDemux {
       chunkControllers.putIfAbsent(requestId, StreamController<ChunkEvent>.new);
 
   /// The broadcast event controller for [requestId], created on demand.
-  StreamController<RawEvent> eventController(int requestId) =>
-      eventControllers.putIfAbsent(
-        requestId,
-        StreamController<RawEvent>.broadcast,
-      );
+  StreamController<RawEvent> eventController(int requestId) => eventControllers
+      .putIfAbsent(requestId, StreamController<RawEvent>.broadcast);
 
   @override
   Stream<ChunkEvent> chunks(int requestId) => chunkController(requestId).stream;

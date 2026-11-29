@@ -5,7 +5,6 @@
 /// clients sharing a cache is the entire point of having one.
 library;
 
-
 import 'dart:typed_data';
 
 import '../nitro_http.native.dart';
@@ -43,7 +42,8 @@ Future<void> runPrefetch(
       customMethod: '',
       url: url,
       headers: <RawHeader>[
-        for (final (name, value) in headers) RawHeader(name: name, value: value),
+        for (final (name, value) in headers)
+          RawHeader(name: name, value: value),
       ],
       // A prefetch carries no body and expects none back — the point is to
       // populate the cache, not to deliver anything.

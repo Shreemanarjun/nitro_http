@@ -9,11 +9,14 @@ import 'package:test/test.dart';
 void main() {
   test('hand-written Dart looks up no native symbol by name', () {
     final offenders = <String>[
-      for (final file in Directory('lib').listSync(recursive: true).whereType<File>())
+      for (final file
+          in Directory('lib').listSync(recursive: true).whereType<File>())
         if (file.path.endsWith('.dart') &&
             !file.path.endsWith('.g.dart') &&
             !file.path.contains('/generated/') &&
-            RegExp(r'\.lookup<|\.lookupFunction<').hasMatch(file.readAsStringSync()))
+            RegExp(
+              r'\.lookup<|\.lookupFunction<',
+            ).hasMatch(file.readAsStringSync()))
           file.path,
     ];
     expect(offenders, isEmpty);

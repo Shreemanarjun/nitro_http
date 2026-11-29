@@ -259,7 +259,8 @@ class HttpHeaders {
   int get hashCode {
     var hash = 0;
     for (final entry in _entries) {
-      hash = (hash + Object.hash(entry.$1.toLowerCase(), entry.$2)) & 0x3fffffff;
+      hash =
+          (hash + Object.hash(entry.$1.toLowerCase(), entry.$2)) & 0x3fffffff;
     }
     return hash;
   }

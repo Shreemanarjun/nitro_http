@@ -67,10 +67,11 @@ String? _locateLibrary() {
 
 void main() {
   final libraryPath = _locateLibrary();
-  final skipReason = libraryPath == null
-      ? 'native library not built — run: cmake -S src -B build/lib && '
-            'cmake --build build/lib'
-      : null;
+  final skipReason =
+      libraryPath == null
+          ? 'native library not built — run: cmake -S src -B build/lib && '
+              'cmake --build build/lib'
+          : null;
 
   setUpAll(() {
     if (libraryPath == null) return;
@@ -96,7 +97,11 @@ void main() {
           (l) => l.toLowerCase().startsWith('accept-encoding:'),
           orElse: () => '',
         );
-    expect(line, isNotEmpty, reason: 'no Accept-Encoding was sent at all:\n$head');
+    expect(
+      line,
+      isNotEmpty,
+      reason: 'no Accept-Encoding was sent at all:\n$head',
+    );
     // gzip and deflate come from zlib, which the engine always has. brotli and
     // zstd are advertised only when the linked build can actually inflate them —
     // advertising a coding we cannot decode would be the bug this guards.
@@ -132,7 +137,8 @@ void main() {
     expect(
       head.toLowerCase(),
       isNot(contains('accept-encoding')),
-      reason: 'enableCompression: false must map to CURLOPT_ACCEPT_ENCODING '
+      reason:
+          'enableCompression: false must map to CURLOPT_ACCEPT_ENCODING '
           'NULL, which sends no header:\n$head',
     );
   }, skip: skipReason);
@@ -163,7 +169,8 @@ void main() {
     expect(
       res.body,
       plain,
-      reason: 'the engine must inflate gzip itself, because '
+      reason:
+          'the engine must inflate gzip itself, because '
           'CURLOPT_HTTP_CONTENT_DECODING is deliberately off',
     );
     // The decoded body must not still claim to be encoded, or a caller that

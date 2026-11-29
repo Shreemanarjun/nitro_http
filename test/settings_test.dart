@@ -10,17 +10,20 @@ void main() {
         based.resolve('https://other.test/x').toString(),
         'https://other.test/x',
       );
-      expect(
-        based.resolve('//cdn.test/x').toString(),
-        '//cdn.test/x',
-      );
+      expect(based.resolve('//cdn.test/x').toString(), '//cdn.test/x');
     });
 
     test('joins with exactly one slash regardless of either side', () {
       const withSlash = ClientSettings(baseUrl: 'https://api.example.com/v1/');
 
-      expect(based.resolve('users').toString(), 'https://api.example.com/v1/users');
-      expect(based.resolve('/users').toString(), 'https://api.example.com/v1/users');
+      expect(
+        based.resolve('users').toString(),
+        'https://api.example.com/v1/users',
+      );
+      expect(
+        based.resolve('/users').toString(),
+        'https://api.example.com/v1/users',
+      );
       expect(
         withSlash.resolve('users').toString(),
         'https://api.example.com/v1/users',
@@ -31,13 +34,19 @@ void main() {
       );
     });
 
-    test('a leading slash does not discard the base path, unlike Uri.resolve', () {
-      expect(
-        Uri.parse('https://api.example.com/v1').resolve('/users').toString(),
-        'https://api.example.com/users',
-      );
-      expect(based.resolve('/users').toString(), 'https://api.example.com/v1/users');
-    });
+    test(
+      'a leading slash does not discard the base path, unlike Uri.resolve',
+      () {
+        expect(
+          Uri.parse('https://api.example.com/v1').resolve('/users').toString(),
+          'https://api.example.com/users',
+        );
+        expect(
+          based.resolve('/users').toString(),
+          'https://api.example.com/v1/users',
+        );
+      },
+    );
 
     test('an empty path yields the base without a trailing slash', () {
       expect(based.resolve('').toString(), 'https://api.example.com/v1');
@@ -240,7 +249,10 @@ void main() {
         const CookieSettings.persistent('/tmp/jar'),
         const CookieSettings.persistent('/tmp/jar'),
       );
-      expect(const CookieSettings.none(), isNot(const CookieSettings.inMemory()));
+      expect(
+        const CookieSettings.none(),
+        isNot(const CookieSettings.inMemory()),
+      );
       expect(
         const CookieSettings.persistent('/a'),
         isNot(const CookieSettings.persistent('/b')),
@@ -331,7 +343,10 @@ void main() {
 
     test('the system and DoH variants render nothing', () {
       expect(const SystemDnsSettings().toResolveEntries(), isEmpty);
-      expect(const DohDnsSettings('https://d.test/q').toResolveEntries(), isEmpty);
+      expect(
+        const DohDnsSettings('https://d.test/q').toResolveEntries(),
+        isEmpty,
+      );
     });
   });
 

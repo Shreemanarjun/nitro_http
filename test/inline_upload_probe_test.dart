@@ -23,36 +23,42 @@ void main() {
   final lib = File('build/lib/libnitro_http.dylib');
   final sink = Platform.environment['UPLOAD_SINK'];
 
-  test('in-memory uploads', () async {
-    DynamicLibrary.open(lib.absolute.path);
-    final client = NitroHttpClient();
-    // ignore: avoid_print
-    print('INLINE_UPLOAD_PROBE');
-    for (final mib in [1, 8, 32]) {
-      final bytes = Uint8List(mib * 1024 * 1024)..fillRange(0, mib * 1024 * 1024, 0x61);
-
-      final post = <int>[];
-      final watch = Stopwatch();
-      for (var i = 0; i < 24; i++) {
-        watch
-          ..reset()
-          ..start();
-        final response = await client.requestBytes(
-          HttpMethod.post,
-          '$sink/upload',
-          body: HttpBody.bytes(bytes),
-        );
-        watch.stop();
-        expect(response.statusCode, 200);
-        if (i >= 4) post.add(watch.elapsedMicroseconds);
-      }
+  test(
+    'in-memory uploads',
+    () async {
+      DynamicLibrary.open(lib.absolute.path);
+      final client = NitroHttpClient();
       // ignore: avoid_print
-      print('$mib MiB  post: ${_p50(post).toStringAsFixed(2)} ms');
-    }
-    client.dispose();
-  }, skip: !lib.existsSync()
-      ? 'build/lib/libnitro_http.dylib missing'
-      : sink == null
-          ? 'set UPLOAD_SINK to the native sink URL'
-          : null);
+      print('INLINE_UPLOAD_PROBE');
+      for (final mib in [1, 8, 32]) {
+        final bytes = Uint8List(mib * 1024 * 1024)
+          ..fillRange(0, mib * 1024 * 1024, 0x61);
+
+        final post = <int>[];
+        final watch = Stopwatch();
+        for (var i = 0; i < 24; i++) {
+          watch
+            ..reset()
+            ..start();
+          final response = await client.requestBytes(
+            HttpMethod.post,
+            '$sink/upload',
+            body: HttpBody.bytes(bytes),
+          );
+          watch.stop();
+          expect(response.statusCode, 200);
+          if (i >= 4) post.add(watch.elapsedMicroseconds);
+        }
+        // ignore: avoid_print
+        print('$mib MiB  post: ${_p50(post).toStringAsFixed(2)} ms');
+      }
+      client.dispose();
+    },
+    skip:
+        !lib.existsSync()
+            ? 'build/lib/libnitro_http.dylib missing'
+            : sink == null
+            ? 'set UPLOAD_SINK to the native sink URL'
+            : null,
+  );
 }

@@ -195,7 +195,6 @@ class RequestRunner {
   }) : _executor = executor,
        _demux = demux;
 
-
   final RequestExecutor _executor;
   final StreamDemux _demux;
 
@@ -256,20 +255,21 @@ class RequestRunner {
 
   // Not `async`: both targets check liveness inside their own async bodies, so
   // a disposed runner still fails the returned Future rather than throwing.
-  Future<HttpResponse> send(HttpRequest request) =>
-      switch (request.expectedBody) {
-        HttpExpectedBody.stream => sendStreamed(request),
-        HttpExpectedBody.text => sendBuffered(request),
-        HttpExpectedBody.bytes => sendBuffered(request),
-      };
+  Future<HttpResponse> send(HttpRequest request) => switch (request
+      .expectedBody) {
+    HttpExpectedBody.stream => sendStreamed(request),
+    HttpExpectedBody.text => sendBuffered(request),
+    HttpExpectedBody.bytes => sendBuffered(request),
+  };
 
   Future<HttpResponse> sendBuffered(HttpRequest request) async {
     _checkAlive();
     final requestId = Ids.nextRequest();
     // No body: skip the await and its microtask hop.
-    final body = request.body == null
-        ? EncodedBody.none
-        : await encodeBody(request.body);
+    final body =
+        request.body == null
+            ? EncodedBody.none
+            : await encodeBody(request.body);
     final headers = _headersFor(request, body);
     final reportProgress =
         request.onSendProgress != null || request.onReceiveProgress != null;
@@ -293,9 +293,10 @@ class RequestRunner {
 
       // Streamed request bodies are pumped while the response future is
       // outstanding — the engine returns immediately and reads from its ring.
-      final pump = body.kind == RawBodyKind.streamed
-          ? _pumpUpload(requestId, body.stream!, body.contentLength)
-          : null;
+      final pump =
+          body.kind == RawBodyKind.streamed
+              ? _pumpUpload(requestId, body.stream!, body.contentLength)
+              : null;
 
       final response = await future;
       // The pump may still be draining if the server responded early (a 413,
@@ -395,10 +396,8 @@ class RequestRunner {
       // `stream` never reaches the buffered path — `send` routes it to
       // `sendStreamed` — but the buffered text shape is the correct answer if
       // a future caller ever buffers a stream request anyway.
-      HttpExpectedBody.text || HttpExpectedBody.stream => HttpTextResponse(
-        meta: meta,
-        bodyBytes: bytes,
-      ),
+      HttpExpectedBody.text ||
+      HttpExpectedBody.stream => HttpTextResponse(meta: meta, bodyBytes: bytes),
     };
   }
 
@@ -675,7 +674,10 @@ class RequestRunner {
     return _demux.events(requestId).listen((event) {
       switch (event.kind) {
         case RawEventKind.downloadProgress:
-          request.onReceiveProgress?.call(event.a, event.b < 0 ? null : event.b);
+          request.onReceiveProgress?.call(
+            event.a,
+            event.b < 0 ? null : event.b,
+          );
         case RawEventKind.uploadProgress:
           request.onSendProgress?.call(event.a, event.b < 0 ? null : event.b);
         case RawEventKind.uploadDrain:

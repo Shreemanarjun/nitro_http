@@ -27,48 +27,55 @@ void main() {
   final lib = File('build/lib/libnitro_http.dylib');
   final source = Platform.environment['DOWNLOAD_SOURCE'];
 
-  test('a large download from a fast source', () async {
-    DynamicLibrary.open(lib.absolute.path);
-    final client = NitroHttpClient();
-    final url = '$source/bytes/$_bytes';
+  test(
+    'a large download from a fast source',
+    () async {
+      DynamicLibrary.open(lib.absolute.path);
+      final client = NitroHttpClient();
+      final url = '$source/bytes/$_bytes';
 
-    Future<int> streamed() async {
-      final watch = Stopwatch()..start();
-      final response = await client.requestStream(HttpMethod.get, url);
-      var total = 0;
-      await for (final chunk in response.body) {
-        total += chunk.length;
+      Future<int> streamed() async {
+        final watch = Stopwatch()..start();
+        final response = await client.requestStream(HttpMethod.get, url);
+        var total = 0;
+        await for (final chunk in response.body) {
+          total += chunk.length;
+        }
+        watch.stop();
+        expect(total, _bytes);
+        return watch.elapsedMicroseconds;
       }
-      watch.stop();
-      expect(total, _bytes);
-      return watch.elapsedMicroseconds;
-    }
 
-    Future<int> buffered() async {
-      final watch = Stopwatch()..start();
-      final response = await client.requestBytes(HttpMethod.get, url);
-      watch.stop();
-      expect(response.bodyBytes.length, _bytes);
-      return watch.elapsedMicroseconds;
-    }
+      Future<int> buffered() async {
+        final watch = Stopwatch()..start();
+        final response = await client.requestBytes(HttpMethod.get, url);
+        watch.stop();
+        expect(response.bodyBytes.length, _bytes);
+        return watch.elapsedMicroseconds;
+      }
 
-    await streamed();
-    await buffered();
-    final stream = <int>[], whole = <int>[];
-    for (var round = 0; round < 10; round++) {
-      stream.add(await streamed());
-      whole.add(await buffered());
-    }
-    client.dispose();
-    final s = _p50(stream), b = _p50(whole);
-    // ignore: avoid_print
-    print('FAST_DOWNLOAD $_mib MiB  streamed ${s.toStringAsFixed(1)} ms '
+      await streamed();
+      await buffered();
+      final stream = <int>[], whole = <int>[];
+      for (var round = 0; round < 10; round++) {
+        stream.add(await streamed());
+        whole.add(await buffered());
+      }
+      client.dispose();
+      final s = _p50(stream), b = _p50(whole);
+      // ignore: avoid_print
+      print(
+        'FAST_DOWNLOAD $_mib MiB  streamed ${s.toStringAsFixed(1)} ms '
         '(${(_mib * 1000 / s).toStringAsFixed(0)} MiB/s)   '
         'buffered ${b.toStringAsFixed(1)} ms '
-        '(${(_mib * 1000 / b).toStringAsFixed(0)} MiB/s)');
-  }, skip: !lib.existsSync()
-      ? 'build/lib/libnitro_http.dylib missing'
-      : source == null
-          ? 'set DOWNLOAD_SOURCE to the native source URL'
-          : null);
+        '(${(_mib * 1000 / b).toStringAsFixed(0)} MiB/s)',
+      );
+    },
+    skip:
+        !lib.existsSync()
+            ? 'build/lib/libnitro_http.dylib missing'
+            : source == null
+            ? 'set DOWNLOAD_SOURCE to the native source URL'
+            : null,
+  );
 }

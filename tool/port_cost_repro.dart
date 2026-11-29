@@ -63,6 +63,8 @@ Future<void> main() async {
 
   print('per-call ReceivePort : ${perCall.toStringAsFixed(2)} us');
   print('shared port + callId : ${sharedPort.toStringAsFixed(2)} us');
-  print('saving               : ${(perCall - sharedPort).toStringAsFixed(2)} us'
-      ' (${(100 * (perCall - sharedPort) / perCall).toStringAsFixed(0)}%)');
+  print(
+    'saving               : ${(perCall - sharedPort).toStringAsFixed(2)} us'
+    ' (${(100 * (perCall - sharedPort) / perCall).toStringAsFixed(0)}%)',
+  );
 }

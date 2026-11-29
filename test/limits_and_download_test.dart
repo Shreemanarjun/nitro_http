@@ -13,10 +13,10 @@ import 'support/tls_server.dart';
 /// The response size ceiling, downloads that bypass the Dart heap, and the
 /// three connection settings that decide which socket a request leaves on.
 void main() {
-
   const dylib = 'build/lib/libnitro_http.dylib';
   final available = File(dylib).existsSync();
-  final skipReason = available ? null : 'build the engine first: tool/build-cpp.sh';
+  final skipReason =
+      available ? null : 'build the engine first: tool/build-cpp.sh';
 
   late HttpServer server;
   late String base;
@@ -53,32 +53,39 @@ void main() {
     String? unixSocketPath,
     String? networkInterface,
     bool throwOnStatusCode = false,
-  }) => client = NitroHttpClient(
-    settings: ClientSettings(
-      timeout: const Duration(seconds: 20),
-      throwOnStatusCode: throwOnStatusCode,
-      maxResponseBytes: maxResponseBytes,
-      hstsCachePath: hstsCachePath,
-      unixSocketPath: unixSocketPath,
-      networkInterface: networkInterface,
-    ),
-  );
-
-  group('response size ceiling', () {
-    test('a declared Content-Length over the limit fails before the body',
-        () async {
-      // `CURLE_FILESIZE_EXCEEDED` (63) is curl's own refusal, which for a
-      // declared length happens before the transfer starts. The bytes are not
-      // directly observable — a 4 KiB body sits in a socket buffer whether or
-      // not anyone reads it — so the code is what pins which check ran.
-      await expectLater(
-        make(maxResponseBytes: 1024).get('$base/size/4096'),
-        throwsA(
-          isA<NitroHttpResponseTooLargeException>()
-              .having((e) => e.engineErrorCode, 'engineErrorCode', 63),
+  }) =>
+      client = NitroHttpClient(
+        settings: ClientSettings(
+          timeout: const Duration(seconds: 20),
+          throwOnStatusCode: throwOnStatusCode,
+          maxResponseBytes: maxResponseBytes,
+          hstsCachePath: hstsCachePath,
+          unixSocketPath: unixSocketPath,
+          networkInterface: networkInterface,
         ),
       );
-    }, skip: skipReason);
+
+  group('response size ceiling', () {
+    test(
+      'a declared Content-Length over the limit fails before the body',
+      () async {
+        // `CURLE_FILESIZE_EXCEEDED` (63) is curl's own refusal, which for a
+        // declared length happens before the transfer starts. The bytes are not
+        // directly observable — a 4 KiB body sits in a socket buffer whether or
+        // not anyone reads it — so the code is what pins which check ran.
+        await expectLater(
+          make(maxResponseBytes: 1024).get('$base/size/4096'),
+          throwsA(
+            isA<NitroHttpResponseTooLargeException>().having(
+              (e) => e.engineErrorCode,
+              'engineErrorCode',
+              63,
+            ),
+          ),
+        );
+      },
+      skip: skipReason,
+    );
 
     test('a chunked body over the limit is caught while it arrives', () async {
       // No declaration to check up front. curl applies `MAXFILESIZE` to the
@@ -92,7 +99,9 @@ void main() {
     test('a body of exactly the limit is allowed through', () async {
       // The boundary is "larger than", not "at least" — a limit of N must
       // accept N or the setting is unusable for an API with a known size.
-      final response = await make(maxResponseBytes: 1024).get('$base/size/1024');
+      final response = await make(
+        maxResponseBytes: 1024,
+      ).get('$base/size/1024');
       expect(response.statusCode, 200);
       expect(response.bodyBytes, hasLength(1024));
     }, skip: skipReason);
@@ -113,8 +122,11 @@ void main() {
       await expectLater(
         make(maxResponseBytes: 4096).get('$base/gzip/65536'),
         throwsA(
-          isA<NitroHttpResponseTooLargeException>()
-              .having((e) => e.engineErrorCode, 'engineErrorCode', 0),
+          isA<NitroHttpResponseTooLargeException>().having(
+            (e) => e.engineErrorCode,
+            'engineErrorCode',
+            0,
+          ),
         ),
       );
     }, skip: skipReason);
@@ -155,10 +167,9 @@ void main() {
     test('a streamed response under the limit is untouched', () async {
       // The control for the refusal below: proves the ceiling is not simply
       // breaking every streamed response.
-      final stream = await make(maxResponseBytes: 8192).requestStream(
-        HttpMethod.get,
-        '$base/chunked/4096',
-      );
+      final stream = await make(
+        maxResponseBytes: 8192,
+      ).requestStream(HttpMethod.get, '$base/chunked/4096');
       final received = await stream.body.fold<int>(0, (n, c) => n + c.length);
       expect(received, 4096);
     }, skip: skipReason);
@@ -186,10 +197,9 @@ void main() {
     }, skip: skipReason);
 
     test('a streamed response is held to the same limit', () async {
-      final stream = await make(maxResponseBytes: 1024).requestStream(
-        HttpMethod.get,
-        '$base/chunked/8192',
-      );
+      final stream = await make(
+        maxResponseBytes: 1024,
+      ).requestStream(HttpMethod.get, '$base/chunked/8192');
       await expectLater(
         stream.body.drain<void>(),
         throwsA(isA<NitroHttpResponseTooLargeException>()),
@@ -252,23 +262,26 @@ void main() {
       expect(File(path).existsSync(), isFalse);
     }, skip: skipReason);
 
-    test('a redirect that carried its own body still writes only the last',
-        () async {
-      // The engine opens the file before the first hop, so a 302 with a body
-      // writes 4 KiB that is not part of the download. Rewinding on the next
-      // status line is what keeps it from being glued in front of the real body
-      // — and the file would be silently wrong rather than missing.
-      final path = '${scratch.path}/fat.bin';
-      final response = await make().downloadToFile(
-        '$base/fat-redirect-to/size/2048',
-        path,
-      );
+    test(
+      'a redirect that carried its own body still writes only the last',
+      () async {
+        // The engine opens the file before the first hop, so a 302 with a body
+        // writes 4 KiB that is not part of the download. Rewinding on the next
+        // status line is what keeps it from being glued in front of the real body
+        // — and the file would be silently wrong rather than missing.
+        final path = '${scratch.path}/fat.bin';
+        final response = await make().downloadToFile(
+          '$base/fat-redirect-to/size/2048',
+          path,
+        );
 
-      expect(response.statusCode, 200);
-      expect(File(path).lengthSync(), 2048);
-      // 0x41 is the body; 0x5A is what the redirect hop sent.
-      expect(File(path).readAsBytesSync().every((b) => b == 0x41), isTrue);
-    }, skip: skipReason);
+        expect(response.statusCode, 200);
+        expect(File(path).lengthSync(), 2048);
+        // 0x41 is the body; 0x5A is what the redirect hop sent.
+        expect(File(path).readAsBytesSync().every((b) => b == 0x41), isTrue);
+      },
+      skip: skipReason,
+    );
 
     test('a redirect that lands on a 404 leaves no file', () async {
       // The destination is already open and may already have been written to by
@@ -415,63 +428,77 @@ void main() {
   });
 
   group('binding the outgoing socket', () {
-    test('binding to the loopback address still reaches a loopback server',
-        () async {
-      final response = await make(networkInterface: '127.0.0.1').get('$base/ok');
-      expect(response.statusCode, 200);
-    }, skip: skipReason);
+    test(
+      'binding to the loopback address still reaches a loopback server',
+      () async {
+        final response = await make(
+          networkInterface: '127.0.0.1',
+        ).get('$base/ok');
+        expect(response.statusCode, 200);
+      },
+      skip: skipReason,
+    );
 
-    test('an interface that does not exist fails rather than falling back',
-        () async {
-      // Silently ignoring this would be the dangerous outcome: a caller pinning
-      // traffic to a VPN would believe it was bound when it was not.
-      await expectLater(
-        make(networkInterface: 'nitro-http-no-such-if0').get('$base/ok'),
-        throwsA(isA<NitroHttpException>()),
-      );
-    }, skip: skipReason);
+    test(
+      'an interface that does not exist fails rather than falling back',
+      () async {
+        // Silently ignoring this would be the dangerous outcome: a caller pinning
+        // traffic to a VPN would believe it was bound when it was not.
+        await expectLater(
+          make(networkInterface: 'nitro-http-no-such-if0').get('$base/ok'),
+          throwsA(isA<NitroHttpException>()),
+        );
+      },
+      skip: skipReason,
+    );
 
-    test('a unix socket that does not exist fails rather than using TCP',
-        () async {
-      // Falling back to TCP would send a request meant for a local daemon out
-      // over the network, which is the one outcome a unix socket exists to
-      // prevent.
-      await expectLater(
-        make(
-          unixSocketPath: '${scratch.path}/nothing-here.sock',
-        ).get('http://daemon.local/status'),
-        throwsA(isA<NitroHttpException>()),
-      );
-    }, skip: Platform.isWindows ? 'no unix sockets on Windows' : skipReason);
+    test(
+      'a unix socket that does not exist fails rather than using TCP',
+      () async {
+        // Falling back to TCP would send a request meant for a local daemon out
+        // over the network, which is the one outcome a unix socket exists to
+        // prevent.
+        await expectLater(
+          make(
+            unixSocketPath: '${scratch.path}/nothing-here.sock',
+          ).get('http://daemon.local/status'),
+          throwsA(isA<NitroHttpException>()),
+        );
+      },
+      skip: Platform.isWindows ? 'no unix sockets on Windows' : skipReason,
+    );
 
-    test('a unix socket carries the request and the URL supplies the Host',
-        () async {
-      final path = '${scratch.path}/engine.sock';
-      final unix = await HttpServer.bind(
-        InternetAddress(path, type: InternetAddressType.unix),
-        0,
-      );
-      addTearDown(() async {
-        await unix.close(force: true);
-        final file = File(path);
-        if (file.existsSync()) file.deleteSync();
-      });
-      unix.listen((request) async {
-        request.response
-          ..statusCode = 200
-          ..write('host=${request.headers.value('host')}');
-        await request.response.close();
-      });
+    test(
+      'a unix socket carries the request and the URL supplies the Host',
+      () async {
+        final path = '${scratch.path}/engine.sock';
+        final unix = await HttpServer.bind(
+          InternetAddress(path, type: InternetAddressType.unix),
+          0,
+        );
+        addTearDown(() async {
+          await unix.close(force: true);
+          final file = File(path);
+          if (file.existsSync()) file.deleteSync();
+        });
+        unix.listen((request) async {
+          request.response
+            ..statusCode = 200
+            ..write('host=${request.headers.value('host')}');
+          await request.response.close();
+        });
 
-      // The socket replaces the transport only — the host in the URL is still
-      // what the daemon is told it was asked for.
-      final response = await make(
-        unixSocketPath: path,
-      ).get('http://daemon.local/status');
+        // The socket replaces the transport only — the host in the URL is still
+        // what the daemon is told it was asked for.
+        final response = await make(
+          unixSocketPath: path,
+        ).get('http://daemon.local/status');
 
-      expect(response.statusCode, 200);
-      expect(response.body, 'host=daemon.local');
-    }, skip: Platform.isWindows ? 'no unix sockets on Windows' : skipReason);
+        expect(response.statusCode, 200);
+        expect(response.body, 'host=daemon.local');
+      },
+      skip: Platform.isWindows ? 'no unix sockets on Windows' : skipReason,
+    );
   });
 
   group('on-disk caches', () {
@@ -484,9 +511,10 @@ void main() {
     setUp(() async {
       if (tlsSkip != null) return;
       fixture = TlsTestServer.generate();
-      final ctx = SecurityContext(withTrustedRoots: false)
-        ..useCertificateChain('${fixture.dir.path}/server.crt')
-        ..usePrivateKey('${fixture.dir.path}/server.key');
+      final ctx =
+          SecurityContext(withTrustedRoots: false)
+            ..useCertificateChain('${fixture.dir.path}/server.crt')
+            ..usePrivateKey('${fixture.dir.path}/server.key');
       secure = await HttpServer.bindSecure(
         InternetAddress.loopbackIPv4,
         0,
@@ -510,16 +538,17 @@ void main() {
       fixture.dispose();
     });
 
-    NitroHttpClient trusting({bool altSvc = false}) => client = NitroHttpClient(
-      settings: ClientSettings(
-        timeout: const Duration(seconds: 20),
-        hstsCachePath: altSvc ? null : cachePath,
-        altSvcCachePath: altSvc ? altSvcPath : null,
-        tlsSettings: TlsSettings(
-          rootCaSource: RootCaSource.custom(fixture.caPem),
-        ),
-      ),
-    );
+    NitroHttpClient trusting({bool altSvc = false}) =>
+        client = NitroHttpClient(
+          settings: ClientSettings(
+            timeout: const Duration(seconds: 20),
+            hstsCachePath: altSvc ? null : cachePath,
+            altSvcCachePath: altSvc ? altSvcPath : null,
+            tlsSettings: TlsSettings(
+              rootCaSource: RootCaSource.custom(fixture.caPem),
+            ),
+          ),
+        );
 
     /// Waits for [path] to appear. Both caches are written when curl cleans the
     /// handle up, which the engine does on its own thread after the response has
@@ -532,32 +561,40 @@ void main() {
       return file.existsSync();
     }
 
-    test('a host that sent the header is remembered in the cache file',
-        () async {
-      final c = trusting();
-      final first = await c.get('https://localhost:${secure.port}/');
-      expect(first.statusCode, 200);
-      c.dispose();
+    test(
+      'a host that sent the header is remembered in the cache file',
+      () async {
+        final c = trusting();
+        final first = await c.get('https://localhost:${secure.port}/');
+        expect(first.statusCode, 200);
+        c.dispose();
 
-      expect(
-        await appears(cachePath),
-        isTrue,
-        reason: 'no HSTS cache was written',
-      );
-      expect(File(cachePath).readAsStringSync(), contains('localhost'));
-    }, skip: tlsSkip);
+        expect(
+          await appears(cachePath),
+          isTrue,
+          reason: 'no HSTS cache was written',
+        );
+        expect(File(cachePath).readAsStringSync(), contains('localhost'));
+      },
+      skip: tlsSkip,
+    );
 
-    test('a plaintext URL for a known host is upgraded, not sent in the clear',
-        () async {
-      // The whole reason HSTS exists. Without the upgrade this request goes to
-      // a TLS port speaking HTTP and fails; succeeding is the proof.
-      await trusting().get('https://localhost:${secure.port}/');
-      client!.dispose();
+    test(
+      'a plaintext URL for a known host is upgraded, not sent in the clear',
+      () async {
+        // The whole reason HSTS exists. Without the upgrade this request goes to
+        // a TLS port speaking HTTP and fails; succeeding is the proof.
+        await trusting().get('https://localhost:${secure.port}/');
+        client!.dispose();
 
-      final response = await trusting().get('http://localhost:${secure.port}/');
-      expect(response.statusCode, 200);
-      expect(response.finalUrl.scheme, 'https');
-    }, skip: tlsSkip);
+        final response = await trusting().get(
+          'http://localhost:${secure.port}/',
+        );
+        expect(response.statusCode, 200);
+        expect(response.finalUrl.scheme, 'https');
+      },
+      skip: tlsSkip,
+    );
 
     test('a cache file written by a previous launch is honoured on the first '
         'request', () async {
@@ -569,13 +606,14 @@ void main() {
         'localhost "20370101 00:00:00"\n',
       );
 
-      final response = await trusting().get(
-        'http://localhost:${secure.port}/',
-      );
+      final response = await trusting().get('http://localhost:${secure.port}/');
 
       expect(response.statusCode, 200);
-      expect(response.finalUrl.scheme, 'https',
-          reason: 'the seeded cache was not read');
+      expect(
+        response.finalUrl.scheme,
+        'https',
+        reason: 'the seeded cache was not read',
+      );
     }, skip: tlsSkip);
 
     test('an Alt-Svc advertisement is written to its cache file', () async {
@@ -585,7 +623,10 @@ void main() {
       // `curl_easy_cleanup`, so the Alt-Svc file was never written at all and
       // HTTP/3 discovery could not survive a launch.
       final c = trusting(altSvc: true);
-      expect((await c.get('https://localhost:${secure.port}/')).statusCode, 200);
+      expect(
+        (await c.get('https://localhost:${secure.port}/')).statusCode,
+        200,
+      );
       c.dispose();
 
       expect(

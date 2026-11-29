@@ -54,10 +54,9 @@ final class WebEngineExecutor implements EngineExecutor {
   @override
   RawCacheStats cacheStats() => throw _noCache();
 
-  NitroHttpConfigurationException _noCache() =>
-      NitroHttpConfigurationException(
-        engineMessage:
-            'the disk cache is not available in the browser: the browser runs '
-            'its own HTTP cache and a page cannot drive it.',
-      );
+  NitroHttpConfigurationException _noCache() => NitroHttpConfigurationException(
+    engineMessage:
+        'the disk cache is not available in the browser: the browser runs '
+        'its own HTTP cache and a page cannot drive it.',
+  );
 }

@@ -19,7 +19,8 @@ sealed class HttpBody {
   const HttpBody();
 
   /// A UTF-8 text payload.
-  const factory HttpBody.text(String text, {String? contentType}) = HttpTextBody;
+  const factory HttpBody.text(String text, {String? contentType}) =
+      HttpTextBody;
 
   /// A payload encoded as JSON with `dart:convert`.
   const factory HttpBody.json(Object? json) = HttpJsonBody;
@@ -421,9 +422,10 @@ String? guessContentTypeFromPath(String path) {
 
 /// The header block of one part, terminated by the blank line before its body.
 String _partHeaders(MultipartItem part) {
-  final buffer = StringBuffer('Content-Disposition: form-data; name="')
-    ..write(_quoteHeaderParameter(part.field))
-    ..write('"');
+  final buffer =
+      StringBuffer('Content-Disposition: form-data; name="')
+        ..write(_quoteHeaderParameter(part.field))
+        ..write('"');
   final filename = switch (part) {
     MultipartTextItem() => null,
     MultipartBytesItem(:final filename) => filename,

@@ -23,8 +23,7 @@ library;
 
 import '../nitro_http.native.dart';
 import 'instance_keys.dart';
-import 'isolate_name_stub.dart'
-    if (dart.library.ffi) 'isolate_name_io.dart';
+import 'isolate_name_stub.dart' if (dart.library.ffi) 'isolate_name_io.dart';
 
 bool _attached = false;
 

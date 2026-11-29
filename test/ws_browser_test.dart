@@ -85,9 +85,9 @@ void main() {
 
   group('handshake', () {
     test('a connected socket reports 101 and its protocol', () async {
-      final handshake = await make(protocol: 'chat.v2').connect(
-        config(protocols: const ['chat.v2']),
-      );
+      final handshake = await make(
+        protocol: 'chat.v2',
+      ).connect(config(protocols: const ['chat.v2']));
 
       expect(handshake.errorKind, RawErrorKind.none);
       // The browser never exposes the upgrade response, so 101 stands for the
@@ -96,18 +96,20 @@ void main() {
       expect(handshake.negotiatedProtocol, 'chat.v2');
     });
 
-    test('a refused connection becomes an error handshake, not a throw',
-        () async {
-      final executor = BrowserWsExecutor(
-        1,
-        (url, protocols) async => throw ws.WebSocketException('refused'),
-      );
+    test(
+      'a refused connection becomes an error handshake, not a throw',
+      () async {
+        final executor = BrowserWsExecutor(
+          1,
+          (url, protocols) async => throw ws.WebSocketException('refused'),
+        );
 
-      final handshake = await executor.connect(config());
-      expect(handshake.errorKind, RawErrorKind.io);
-      expect(handshake.errorMessage, contains('refused'));
-      expect(handshake.statusCode, 0);
-    });
+        final handshake = await executor.connect(config());
+        expect(handshake.errorKind, RawErrorKind.io);
+        expect(handshake.errorMessage, contains('refused'));
+        expect(handshake.statusCode, 0);
+      },
+    );
   });
 
   group('frames', () {
@@ -129,21 +131,23 @@ void main() {
       expect(frames[1].payload, [1, 2, 3]);
     });
 
-    test('a close carries its code big-endian, as the frame format has it',
-        () async {
-      final executor = make();
-      final frames = <WsFrameEvent>[];
-      BrowserWsFrameDemux.instance.frames(1).listen(frames.add);
-      await executor.connect(config());
+    test(
+      'a close carries its code big-endian, as the frame format has it',
+      () async {
+        final executor = make();
+        final frames = <WsFrameEvent>[];
+        BrowserWsFrameDemux.instance.frames(1).listen(frames.add);
+        await executor.connect(config());
 
-      socket.emit(ws.CloseReceived(4321, 'bye'));
-      await pumpEventQueue();
+        socket.emit(ws.CloseReceived(4321, 'bye'));
+        await pumpEventQueue();
 
-      final close = frames.single;
-      expect(close.opcode, WsOpcode.close);
-      expect((close.payload[0] << 8) | close.payload[1], 4321);
-      expect(String.fromCharCodes(close.payload.skip(2)), 'bye');
-    });
+        final close = frames.single;
+        expect(close.opcode, WsOpcode.close);
+        expect((close.payload[0] << 8) | close.payload[1], 4321);
+        expect(String.fromCharCodes(close.payload.skip(2)), 'bye');
+      },
+    );
 
     test('a close with no code reports 1005, not a fabricated one', () async {
       final executor = make();
@@ -157,19 +161,21 @@ void main() {
       expect((frames.single.payload[0] << 8) | frames.single.payload[1], 1005);
     });
 
-    test('a transport error arrives in band, not as an unhandled throw',
-        () async {
-      final executor = make();
-      final frames = <WsFrameEvent>[];
-      BrowserWsFrameDemux.instance.frames(1).listen(frames.add);
-      await executor.connect(config());
+    test(
+      'a transport error arrives in band, not as an unhandled throw',
+      () async {
+        final executor = make();
+        final frames = <WsFrameEvent>[];
+        BrowserWsFrameDemux.instance.frames(1).listen(frames.add);
+        await executor.connect(config());
 
-      socket.emitError(StateError('socket died'));
-      await pumpEventQueue();
+        socket.emitError(StateError('socket died'));
+        await pumpEventQueue();
 
-      expect(frames.single.opcode, WsOpcode.transportError);
-      expect(String.fromCharCodes(frames.single.payload), contains('died'));
-    });
+        expect(frames.single.opcode, WsOpcode.transportError);
+        expect(String.fromCharCodes(frames.single.payload), contains('died'));
+      },
+    );
 
     test('a stream that just ends is an abnormal 1006 closure', () async {
       final executor = make();

@@ -203,7 +203,8 @@ class FakeRequestExecutor implements RequestExecutor {
     Uint8List body,
   ) async {
     requests.add(request);
-    final head = headBuilder?.call(request) ?? makeHead(requestId: request.requestId);
+    final head =
+        headBuilder?.call(request) ?? makeHead(requestId: request.requestId);
     if (head.errorKind != RawErrorKind.none) return head;
 
     // The runner subscribes to the chunk stream before awaiting the head, and

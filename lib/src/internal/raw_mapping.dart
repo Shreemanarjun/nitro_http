@@ -104,7 +104,8 @@ RawDnsConfig toRawDns(DnsSettings dns) {
 
 RawClientConfig toRawClientConfig(ClientSettings s) {
   final headers = <RawHeader>[
-    for (final (name, value) in s.headers?.entries ?? const <(String, String)>[])
+    for (final (name, value)
+        in s.headers?.entries ?? const <(String, String)>[])
       RawHeader(name: name, value: value),
   ];
   final pool = s.poolSettings;
@@ -139,10 +140,14 @@ RawClientConfig toRawClientConfig(ClientSettings s) {
     dns: toRawDns(s.dnsSettings),
     cookies: switch (s.cookieSettings) {
       NoCookies() => const RawCookieConfig(enabled: false, persistPath: ''),
-      InMemoryCookies() =>
-        const RawCookieConfig(enabled: true, persistPath: ''),
-      PersistentCookies(:final path) =>
-        RawCookieConfig(enabled: true, persistPath: path),
+      InMemoryCookies() => const RawCookieConfig(
+        enabled: true,
+        persistPath: '',
+      ),
+      PersistentCookies(:final path) => RawCookieConfig(
+        enabled: true,
+        persistPath: path,
+      ),
     },
     pool: RawPoolConfig(
       maxConnections: pool.maxConnections,
@@ -181,9 +186,10 @@ Cookie fromRawCookie(RawCookie c) => Cookie(
   value: c.value,
   domain: c.domain,
   path: c.path,
-  expires: c.expiresEpochMs == 0
-      ? null
-      : DateTime.fromMillisecondsSinceEpoch(c.expiresEpochMs),
+  expires:
+      c.expiresEpochMs == 0
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(c.expiresEpochMs),
   secure: c.secure,
   httpOnly: c.httpOnly,
 );
@@ -298,9 +304,8 @@ Future<EncodedBody> encodeBody(HttpBody? body) async {
 
     case HttpJsonBody(:final json):
       final encoded = _jsonToUtf8.convert(json);
-      final bytes = encoded is Uint8List
-          ? encoded
-          : Uint8List.fromList(encoded);
+      final bytes =
+          encoded is Uint8List ? encoded : Uint8List.fromList(encoded);
       return EncodedBody(
         kind: RawBodyKind.bytes,
         bytes: bytes,
@@ -336,7 +341,11 @@ Future<EncodedBody> encodeBody(HttpBody? body) async {
         contentType: 'multipart/form-data; boundary=$b',
       );
 
-    case HttpStreamBody(:final stream, :final contentLength, :final contentType):
+    case HttpStreamBody(
+      :final stream,
+      :final contentLength,
+      :final contentType,
+    ):
       return EncodedBody(
         kind: RawBodyKind.streamed,
         bytes: Uint8List(0),
@@ -369,9 +378,8 @@ RawRequest toRawRequest({
   return RawRequest(
     requestId: requestId,
     method: toRawMethod(request.method),
-    customMethod: request.method == HttpMethod.custom
-        ? (request.customMethod ?? '')
-        : '',
+    customMethod:
+        request.method == HttpMethod.custom ? (request.customMethod ?? '') : '',
     url: request.url.toString(),
     headers: <RawHeader>[
       for (final (name, value) in headers.entries)
@@ -476,15 +484,17 @@ NitroHttpException mapError({
   required String message,
   required int engineErrorCode,
   HttpRequest? request,
+
   /// Hops actually followed, for [RawErrorKind.tooManyRedirects]. Defaults to
   /// zero for the callers that have no response to read it from.
   int redirectCount = 0,
 }) {
   return switch (kind) {
-    RawErrorKind.none => throw StateError(
-      'mapError called with RawErrorKind.none — the caller must treat '
-      'errorKind == none as success',
-    ),
+    RawErrorKind.none =>
+      throw StateError(
+        'mapError called with RawErrorKind.none — the caller must treat '
+        'errorKind == none as success',
+      ),
     // The engine knows only that the transfer was aborted; the human-readable
     // "why" lives on the token the caller cancelled. `NitroHttpCancelException.
     // reason` is documented as exactly that, so read it back here. Null for a

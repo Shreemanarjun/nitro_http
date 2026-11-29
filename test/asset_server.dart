@@ -18,9 +18,10 @@ Future<void> hybridMain(StreamChannel<Object?> channel) async {
     }
     // The .wasm MUST be served as application/wasm or instantiateStreaming
     // refuses it.
-    req.response.headers.contentType = name.endsWith('.wasm')
-        ? ContentType('application', 'wasm')
-        : ContentType('text', 'javascript');
+    req.response.headers.contentType =
+        name.endsWith('.wasm')
+            ? ContentType('application', 'wasm')
+            : ContentType('text', 'javascript');
     await req.response.addStream(file.openRead());
     await req.response.close();
   });

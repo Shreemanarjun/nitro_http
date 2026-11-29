@@ -33,10 +33,11 @@ void main() {
     expect(dio.httpClientAdapter, isA<NitroHttpDioAdapter>());
 
     // or, with settings or a shared client:
-    final dio2 = Dio()
-      ..httpClientAdapter = NitroHttpDioAdapter(
-        settings: const ClientSettings(timeout: Duration(seconds: 30)),
-      );
+    final dio2 =
+        Dio()
+          ..httpClientAdapter = NitroHttpDioAdapter(
+            settings: const ClientSettings(timeout: Duration(seconds: 30)),
+          );
     expect(dio2.httpClientAdapter, isA<NitroHttpDioAdapter>());
   });
 }

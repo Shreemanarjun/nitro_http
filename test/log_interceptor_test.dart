@@ -14,23 +14,25 @@ void main() {
   setUp(() => lines = <String>[]);
 
   group('LogInterceptor', () {
-    test('level none writes nothing and reuses the pass-through result',
-        () async {
-      const logger = LogInterceptor(level: HttpLogLevel.none, sink: print);
-      final request = fakeRequest(url: 'https://example.com/x');
+    test(
+      'level none writes nothing and reuses the pass-through result',
+      () async {
+        const logger = LogInterceptor(level: HttpLogLevel.none, sink: print);
+        final request = fakeRequest(url: 'https://example.com/x');
 
-      final before = await logger.beforeRequest(request);
-      final after = await logger.afterResponse(fakeTextResponse());
-      final failed = await logger.onError(
-        NitroHttpTimeoutException(stage: TimeoutStage.request),
-      );
+        final before = await logger.beforeRequest(request);
+        final after = await logger.afterResponse(fakeTextResponse());
+        final failed = await logger.onError(
+          NitroHttpTimeoutException(stage: TimeoutStage.request),
+        );
 
-      expect(lines, isEmpty);
-      expect(before.disposition, InterceptorDisposition.next);
-      expect(before.value, isNull, reason: 'must not replace the request');
-      expect(after.disposition, InterceptorDisposition.next);
-      expect(failed.disposition, InterceptorDisposition.next);
-    });
+        expect(lines, isEmpty);
+        expect(before.disposition, InterceptorDisposition.next);
+        expect(before.value, isNull, reason: 'must not replace the request');
+        expect(after.disposition, InterceptorDisposition.next);
+        expect(failed.disposition, InterceptorDisposition.next);
+      },
+    );
 
     test('basic writes one line each way and nothing else', () async {
       final logger = LogInterceptor(sink: sink);
@@ -88,9 +90,7 @@ void main() {
 
     test('body level writes bodies', () async {
       final logger = LogInterceptor(level: HttpLogLevel.body, sink: sink);
-      await logger.beforeRequest(
-        fakeRequest(body: HttpBody.text('{"a":1}')),
-      );
+      await logger.beforeRequest(fakeRequest(body: HttpBody.text('{"a":1}')));
       await logger.afterResponse(fakeTextResponse(body: 'pong'));
 
       expect(lines.join('\n'), contains('{"a":1}'));
@@ -201,13 +201,19 @@ void main() {
       );
 
       final watch = Stopwatch()..start();
-      await ParallelInterceptors([slow(), slow(), slow()])
-          .beforeRequest(fakeRequest());
+      await ParallelInterceptors([
+        slow(),
+        slow(),
+        slow(),
+      ]).beforeRequest(fakeRequest());
       final parallel = watch.elapsedMilliseconds;
 
       watch.reset();
-      await InterceptorChain([slow(), slow(), slow()])
-          .runBeforeRequest(fakeRequest());
+      await InterceptorChain([
+        slow(),
+        slow(),
+        slow(),
+      ]).runBeforeRequest(fakeRequest());
       final sequential = watch.elapsedMilliseconds;
 
       // Three 120 ms hooks: ~120 ms together against ~360 ms in turn.
@@ -239,9 +245,10 @@ void main() {
     test('a member that modifies the chain is rejected', () async {
       final group = ParallelInterceptors([
         DelegatingInterceptor(
-          onRequest: (r) async => Interceptor.next(
-            r.copyWith(headers: HttpHeaders.fromMap({'x': 'y'})),
-          ),
+          onRequest:
+              (r) async => Interceptor.next(
+                r.copyWith(headers: HttpHeaders.fromMap({'x': 'y'})),
+              ),
         ),
       ]);
 

@@ -22,25 +22,31 @@ void main() {
     });
 
     test('parses Expires in IMF-fixdate form', () {
-      final cookie = Cookie.parseSetCookie(
-        'sid=1; Expires=Sun, 06 Nov 1994 08:49:37 GMT',
-      )!;
+      final cookie =
+          Cookie.parseSetCookie(
+            'sid=1; Expires=Sun, 06 Nov 1994 08:49:37 GMT',
+          )!;
 
       expect(cookie.expires, DateTime.utc(1994, 11, 6, 8, 49, 37));
     });
 
-    test('parses Expires in RFC 850 form, applying the two-digit year window', () {
-      expect(
-        Cookie.parseSetCookie('sid=1; Expires=Sunday, 06-Nov-94 08:49:37 GMT')!
-            .expires,
-        DateTime.utc(1994, 11, 6, 8, 49, 37),
-      );
-      expect(
-        Cookie.parseSetCookie('sid=1; Expires=Monday, 01-Jan-30 00:00:00 GMT')!
-            .expires,
-        DateTime.utc(2030),
-      );
-    });
+    test(
+      'parses Expires in RFC 850 form, applying the two-digit year window',
+      () {
+        expect(
+          Cookie.parseSetCookie(
+            'sid=1; Expires=Sunday, 06-Nov-94 08:49:37 GMT',
+          )!.expires,
+          DateTime.utc(1994, 11, 6, 8, 49, 37),
+        );
+        expect(
+          Cookie.parseSetCookie(
+            'sid=1; Expires=Monday, 01-Jan-30 00:00:00 GMT',
+          )!.expires,
+          DateTime.utc(2030),
+        );
+      },
+    );
 
     test('an unparseable Expires leaves the cookie a session cookie', () {
       expect(Cookie.parseSetCookie('sid=1; Expires=never')!.expires, isNull);
@@ -48,12 +54,14 @@ void main() {
 
     test('Max-Age wins over Expires in both attribute orders', () {
       final before = DateTime.now().toUtc();
-      final maxAgeFirst = Cookie.parseSetCookie(
-        'sid=1; Max-Age=3600; Expires=Sun, 06 Nov 1994 08:49:37 GMT',
-      )!;
-      final expiresFirst = Cookie.parseSetCookie(
-        'sid=1; Expires=Sun, 06 Nov 1994 08:49:37 GMT; Max-Age=3600',
-      )!;
+      final maxAgeFirst =
+          Cookie.parseSetCookie(
+            'sid=1; Max-Age=3600; Expires=Sun, 06 Nov 1994 08:49:37 GMT',
+          )!;
+      final expiresFirst =
+          Cookie.parseSetCookie(
+            'sid=1; Expires=Sun, 06 Nov 1994 08:49:37 GMT; Max-Age=3600',
+          )!;
       final after = DateTime.now().toUtc();
 
       for (final cookie in <Cookie>[maxAgeFirst, expiresFirst]) {
@@ -121,7 +129,10 @@ void main() {
 
     test('a non-suffix host is rejected', () {
       expect(cookie.matches(Uri.parse('http://notexample.com/')), isFalse);
-      expect(cookie.matches(Uri.parse('http://example.com.evil.net/')), isFalse);
+      expect(
+        cookie.matches(Uri.parse('http://example.com.evil.net/')),
+        isFalse,
+      );
     });
 
     test('an unscoped cookie matches nothing', () {
@@ -177,20 +188,36 @@ void main() {
     test('isSessionCookie tracks the absence of an expiry', () {
       expect(const Cookie(name: 'a', value: '1').isSessionCookie, isTrue);
       expect(
-        Cookie(name: 'a', value: '1', expires: DateTime.utc(2030)).isSessionCookie,
+        Cookie(
+          name: 'a',
+          value: '1',
+          expires: DateTime.utc(2030),
+        ).isSessionCookie,
         isFalse,
       );
     });
 
-    test('isExpired is inclusive of the deadline and false for session cookies', () {
-      final deadline = DateTime.utc(2020, 1, 1, 12);
-      final cookie = Cookie(name: 'a', value: '1', expires: deadline);
+    test(
+      'isExpired is inclusive of the deadline and false for session cookies',
+      () {
+        final deadline = DateTime.utc(2020, 1, 1, 12);
+        final cookie = Cookie(name: 'a', value: '1', expires: deadline);
 
-      expect(cookie.isExpired(deadline.subtract(const Duration(seconds: 1))), isFalse);
-      expect(cookie.isExpired(deadline), isTrue);
-      expect(cookie.isExpired(deadline.add(const Duration(seconds: 1))), isTrue);
-      expect(const Cookie(name: 'a', value: '1').isExpired(deadline), isFalse);
-    });
+        expect(
+          cookie.isExpired(deadline.subtract(const Duration(seconds: 1))),
+          isFalse,
+        );
+        expect(cookie.isExpired(deadline), isTrue);
+        expect(
+          cookie.isExpired(deadline.add(const Duration(seconds: 1))),
+          isTrue,
+        );
+        expect(
+          const Cookie(name: 'a', value: '1').isExpired(deadline),
+          isFalse,
+        );
+      },
+    );
   });
 
   group('header rendering', () {
@@ -233,8 +260,12 @@ void main() {
       final jar = InMemoryCookieJar();
       final url = Uri.parse('https://example.com/');
 
-      await jar.saveFromResponse(url, <Cookie>[Cookie.parseSetCookie('sid=1')!]);
-      await jar.saveFromResponse(url, <Cookie>[Cookie.parseSetCookie('sid=2')!]);
+      await jar.saveFromResponse(url, <Cookie>[
+        Cookie.parseSetCookie('sid=1')!,
+      ]);
+      await jar.saveFromResponse(url, <Cookie>[
+        Cookie.parseSetCookie('sid=2')!,
+      ]);
 
       expect(jar.cookies, hasLength(1));
       expect(jar.cookies.single.value, '2');
@@ -249,46 +280,50 @@ void main() {
         Cookie.parseSetCookie('k=deep; Path=/a/b')!,
       ]);
 
-      expect(
-        (await jar.loadForRequest(url)).map((c) => c.value),
-        <String>['deep', 'root'],
-      );
+      expect((await jar.loadForRequest(url)).map((c) => c.value), <String>[
+        'deep',
+        'root',
+      ]);
     });
 
-    test('evicts expired cookies on load and never stores a dead one', () async {
-      final jar = InMemoryCookieJar();
-      final url = Uri.parse('https://example.com/');
+    test(
+      'evicts expired cookies on load and never stores a dead one',
+      () async {
+        final jar = InMemoryCookieJar();
+        final url = Uri.parse('https://example.com/');
 
-      await jar.saveFromResponse(url, <Cookie>[
-        Cookie.parseSetCookie('live=1; Max-Age=600')!,
-        Cookie.parseSetCookie('dead=1; Max-Age=-1')!,
-      ]);
+        await jar.saveFromResponse(url, <Cookie>[
+          Cookie.parseSetCookie('live=1; Max-Age=600')!,
+          Cookie.parseSetCookie('dead=1; Max-Age=-1')!,
+        ]);
 
-      // An already-expired cookie is a delete instruction, not an entry.
-      expect(jar.cookies.map((c) => c.name), <String>['live']);
+        // An already-expired cookie is a delete instruction, not an entry.
+        expect(jar.cookies.map((c) => c.name), <String>['live']);
 
-      await jar.saveFromResponse(url, <Cookie>[
-        Cookie(
-          name: 'brief',
-          value: '1',
-          domain: 'example.com',
-          expires: DateTime.now().add(const Duration(milliseconds: 50)),
-        ),
-      ]);
-      expect(jar.cookies.map((c) => c.name), <String>['live', 'brief']);
+        await jar.saveFromResponse(url, <Cookie>[
+          Cookie(
+            name: 'brief',
+            value: '1',
+            domain: 'example.com',
+            expires: DateTime.now().add(const Duration(milliseconds: 50)),
+          ),
+        ]);
+        expect(jar.cookies.map((c) => c.name), <String>['live', 'brief']);
 
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+        await Future<void>.delayed(const Duration(milliseconds: 150));
 
-      expect((await jar.loadForRequest(url)).map((c) => c.name), <String>['live']);
-      expect(jar.cookies.map((c) => c.name), <String>['live']);
-    });
+        expect((await jar.loadForRequest(url)).map((c) => c.name), <String>[
+          'live',
+        ]);
+        expect(jar.cookies.map((c) => c.name), <String>['live']);
+      },
+    );
 
     test('clear empties the jar', () async {
       final jar = InMemoryCookieJar();
-      await jar.saveFromResponse(
-        Uri.parse('https://example.com/'),
-        <Cookie>[Cookie.parseSetCookie('sid=1')!],
-      );
+      await jar.saveFromResponse(Uri.parse('https://example.com/'), <Cookie>[
+        Cookie.parseSetCookie('sid=1')!,
+      ]);
 
       await jar.clear();
 
@@ -297,8 +332,14 @@ void main() {
 
     test('defaultPathFor follows RFC 6265 §5.1.4', () {
       expect(InMemoryCookieJar.defaultPathFor(Uri.parse('https://a.com')), '/');
-      expect(InMemoryCookieJar.defaultPathFor(Uri.parse('https://a.com/')), '/');
-      expect(InMemoryCookieJar.defaultPathFor(Uri.parse('https://a.com/x')), '/');
+      expect(
+        InMemoryCookieJar.defaultPathFor(Uri.parse('https://a.com/')),
+        '/',
+      );
+      expect(
+        InMemoryCookieJar.defaultPathFor(Uri.parse('https://a.com/x')),
+        '/',
+      );
       expect(
         InMemoryCookieJar.defaultPathFor(Uri.parse('https://a.com/x/y')),
         '/x',

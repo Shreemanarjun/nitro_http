@@ -124,6 +124,12 @@ jobs:
       - name: nitrogen link
         run: nitrogen link
 
+      # nitrogen's Dart output is not in `dart format` style, and pub.dev's
+      # score counts every unformatted file in lib/. The committed copies are
+      # formatted, so format here too before comparing.
+      - name: dart format
+        run: dart format lib
+
       # `pubspec.lock` is excluded because nitrogen runs `pub get`, and pub
       # resolves against whatever Flutter the runner ships. A newer SDK pins
       # newer transitive versions, so the lock drifts on an SDK bump rather than

@@ -372,23 +372,27 @@ class HttpRequest {
     Object? onReceiveProgress = _unset,
   }) => HttpRequest(
     method: method ?? this.method,
-    customMethod: identical(customMethod, _unset)
-        ? this.customMethod
-        : customMethod as String?,
+    customMethod:
+        identical(customMethod, _unset)
+            ? this.customMethod
+            : customMethod as String?,
     url: url ?? this.url,
     headers: headers ?? this.headers.clone(),
     body: identical(body, _unset) ? this.body : body as HttpBody?,
     expectedBody: expectedBody ?? this.expectedBody,
     options: options ?? this.options,
-    cancelToken: identical(cancelToken, _unset)
-        ? this.cancelToken
-        : cancelToken as CancelToken?,
-    onSendProgress: identical(onSendProgress, _unset)
-        ? this.onSendProgress
-        : onSendProgress as ProgressCallback?,
-    onReceiveProgress: identical(onReceiveProgress, _unset)
-        ? this.onReceiveProgress
-        : onReceiveProgress as ProgressCallback?,
+    cancelToken:
+        identical(cancelToken, _unset)
+            ? this.cancelToken
+            : cancelToken as CancelToken?,
+    onSendProgress:
+        identical(onSendProgress, _unset)
+            ? this.onSendProgress
+            : onSendProgress as ProgressCallback?,
+    onReceiveProgress:
+        identical(onReceiveProgress, _unset)
+            ? this.onReceiveProgress
+            : onReceiveProgress as ProgressCallback?,
   );
 
   @override

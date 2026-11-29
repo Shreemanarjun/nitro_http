@@ -54,8 +54,9 @@ Uint8List? takeNativeBytes(Uint8List view, int owner) {
   final address = NitroHttpNative.engine.adoptChunk(owner);
   if (address == 0) return null;
   return _keep(
-    Pointer<Uint8>.fromAddress(address)
-        .asTypedList(view.length, finalizer: _freePayload),
+    Pointer<Uint8>.fromAddress(
+      address,
+    ).asTypedList(view.length, finalizer: _freePayload),
   );
 }
 
@@ -222,8 +223,7 @@ final class NativeRequestExecutor implements RequestExecutor {
       _shared.cancelToken(tokenId, reason);
 
   @override
-  void releaseCancelToken(int tokenId) =>
-      _shared.releaseCancelToken(tokenId);
+  void releaseCancelToken(int tokenId) => _shared.releaseCancelToken(tokenId);
 
   @override
   void grantCredit(int requestId, int chunkCount, int ackedChunks) =>
@@ -269,7 +269,6 @@ final class NativeRequestExecutor implements RequestExecutor {
     // and closes with the instance, so nothing is left hanging here.
     _native.dispose();
   }
-
 }
 
 /// The process-wide demultiplexer. Exactly one instance, exactly one
@@ -285,8 +284,7 @@ final class NativeStreamDemux implements StreamDemux {
 
   /// Creates the demux on first use. Subsequent calls return the same object —
   /// creating a second one would register a second port and duplicate delivery.
-  static NativeStreamDemux get instance =>
-      _instance ??= NativeStreamDemux._();
+  static NativeStreamDemux get instance => _instance ??= NativeStreamDemux._();
 
   static bool get isInitialised => _instance != null;
 
@@ -323,9 +321,10 @@ final class NativeStreamDemux implements StreamDemux {
   /// attaches — which is precisely the race the runner avoids by subscribing
   /// before it calls `startStreamed`.
   @override
-  Stream<ChunkEvent> chunks(int requestId) => _chunkControllers
-      .putIfAbsent(requestId, () => StreamController<ChunkEvent>())
-      .stream;
+  Stream<ChunkEvent> chunks(int requestId) =>
+      _chunkControllers
+          .putIfAbsent(requestId, () => StreamController<ChunkEvent>())
+          .stream;
 
   /// Broadcast, unlike [chunks]: one request can have two independent event
   /// consumers at once — the progress wiring and the upload pump's drain
@@ -333,9 +332,10 @@ final class NativeStreamDemux implements StreamDemux {
   /// progress is lossy by design and the runner synthesizes the terminal value
   /// from the completion path.
   @override
-  Stream<RawEvent> events(int requestId) => _eventControllers
-      .putIfAbsent(requestId, () => StreamController<RawEvent>.broadcast())
-      .stream;
+  Stream<RawEvent> events(int requestId) =>
+      _eventControllers
+          .putIfAbsent(requestId, () => StreamController<RawEvent>.broadcast())
+          .stream;
 
   @override
   void release(int requestId) {
@@ -359,7 +359,6 @@ final class NativeStreamDemux implements StreamDemux {
     _instance = null;
   }
 }
-
 
 /// The executor a client gets on a platform with `dart:ffi`.
 RequestExecutor defaultExecutor(int clientId, ClientSettings settings) =>

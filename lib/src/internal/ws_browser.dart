@@ -42,22 +42,20 @@ final class BrowserWsExecutor implements WsExecutor {
     _rejectUnsupported(config);
     final demux = BrowserWsFrameDemux.instance;
     try {
-      final socket = await open(
-        Uri.parse(config.url),
-        config.protocols,
-      );
+      final socket = await open(Uri.parse(config.url), config.protocols);
       _socket = socket;
 
       socket.events.listen(
         (event) => demux.push(_eventOf(event)),
-        onError: (Object error) => demux.push(
-          WsFrameEvent(
-            socketId: socketId,
-            opcode: WsOpcode.transportError,
-            fin: true,
-            payload: Uint8List.fromList('$error'.codeUnits),
-          ),
-        ),
+        onError:
+            (Object error) => demux.push(
+              WsFrameEvent(
+                socketId: socketId,
+                opcode: WsOpcode.transportError,
+                fin: true,
+                payload: Uint8List.fromList('$error'.codeUnits),
+              ),
+            ),
         onDone: () => demux.push(_closeFrame(1006, 'connection closed')),
       );
 
@@ -122,7 +120,8 @@ final class BrowserWsExecutor implements WsExecutor {
     final unsupported = <String>[
       if (config.headers.isNotEmpty) 'headers',
       if (config.pingIntervalMs > 0) 'pingInterval',
-      if (config.tls.pinnedSpkiSha256.isNotEmpty) 'tlsSettings.pinnedSpkiSha256',
+      if (config.tls.pinnedSpkiSha256.isNotEmpty)
+        'tlsSettings.pinnedSpkiSha256',
       if (config.tls.trustedRootsPem.isNotEmpty) 'tlsSettings.trustedRootsPem',
       if (!config.tls.verifyCertificates) 'tlsSettings.insecure()',
     ];

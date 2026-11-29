@@ -98,7 +98,9 @@ void main() {
       );
 
       executor.bufferedResponses
-        ..add(rawResponse(body: Uint8List.fromList(utf8.encode('{"name":"Ada"}'))))
+        ..add(
+          rawResponse(body: Uint8List.fromList(utf8.encode('{"name":"Ada"}'))),
+        )
         ..add(rawResponse(status: 201));
 
       final user = await client.get('/users/42');
@@ -145,10 +147,13 @@ void main() {
       executor.bufferedResponses.add(
         rawResponse(body: Uint8List.fromList(utf8.encode('[{"id": 1}]'))),
       );
-      final res = await client.get('/users', query: {
-        'page': '2',
-        'tag': ['a', 'b'],
-      });
+      final res = await client.get(
+        '/users',
+        query: {
+          'page': '2',
+          'tag': ['a', 'b'],
+        },
+      );
       final users = res.bodyToJson();
       expect(users, [
         {'id': 1},
@@ -197,7 +202,11 @@ void main() {
       );
       executor.bufferedResponses.add(rawResponse());
 
-      await client.requestText(HttpMethod.custom, '/graph', customMethod: 'PURGE');
+      await client.requestText(
+        HttpMethod.custom,
+        '/graph',
+        customMethod: 'PURGE',
+      );
 
       final sent = executor.bufferedRequests.single.request;
       expect(sent.method, RawMethod.custom);
@@ -218,7 +227,9 @@ void main() {
       addTearDown(() => NitroHttp.overrideDefaultClientForTesting(null));
 
       executor.bufferedResponses
-        ..add(rawResponse(body: Uint8List.fromList(utf8.encode('{"name":"Ada"}'))))
+        ..add(
+          rawResponse(body: Uint8List.fromList(utf8.encode('{"name":"Ada"}'))),
+        )
         ..add(rawResponse(status: 201));
 
       final user = await NitroHttp.get('/users/42');
@@ -231,10 +242,10 @@ void main() {
       expect(posted.statusCode, 201);
 
       // baseUrl came from the default client, so the relative paths resolved.
-      expect(
-        executor.bufferedRequests.map((r) => r.request.url),
-        ['https://api.example.com/users/42', 'https://api.example.com/users'],
-      );
+      expect(executor.bufferedRequests.map((r) => r.request.url), [
+        'https://api.example.com/users/42',
+        'https://api.example.com/users',
+      ]);
 
       executor.onStartStreamed = (request, body) {
         scheduleMicrotask(() {
@@ -301,8 +312,11 @@ void main() {
         // multipart/form-data; file parts stream off disk.
         HttpBody.multipart([
           MultipartItem.text('caption', 'Sunset'),
-          MultipartItem.file('photo', '/tmp/sunset.jpg',
-              contentType: 'image/jpeg'),
+          MultipartItem.file(
+            'photo',
+            '/tmp/sunset.jpg',
+            contentType: 'image/jpeg',
+          ),
         ]),
 
         // A Dart stream, chunked when the length is unknown.
@@ -325,15 +339,17 @@ void main() {
       final client = makeClient(
         settings: const ClientSettings(baseUrl: 'https://api.example.com'),
       );
-      executor.bufferedResponses.add(rawResponse(
-        body: Uint8List.fromList(utf8.encode('[]')),
-        version: RawHttpVersion.http2,
-        finalUrl: 'https://api.example.com/users',
-        headers: const [
-          RawHeader(name: 'Set-Cookie', value: 'a=1'),
-          RawHeader(name: 'Set-Cookie', value: 'b=2'),
-        ],
-      ));
+      executor.bufferedResponses.add(
+        rawResponse(
+          body: Uint8List.fromList(utf8.encode('[]')),
+          version: RawHttpVersion.http2,
+          finalUrl: 'https://api.example.com/users',
+          headers: const [
+            RawHeader(name: 'Set-Cookie', value: 'a=1'),
+            RawHeader(name: 'Set-Cookie', value: 'b=2'),
+          ],
+        ),
+      );
 
       final res = await client.get('/users');
       expect(describe(res), 'text: 2 chars');
@@ -349,10 +365,12 @@ void main() {
       final client = makeClient(
         settings: const ClientSettings(baseUrl: 'https://api.example.com'),
       );
-      executor.bufferedResponses.add(rawResponse(
-        kind: RawErrorKind.timeoutRequest,
-        message: 'request timed out',
-      ));
+      executor.bufferedResponses.add(
+        rawResponse(
+          kind: RawErrorKind.timeoutRequest,
+          message: 'request timed out',
+        ),
+      );
 
       String? detail;
       try {
@@ -503,10 +521,7 @@ void main() {
 
       await client.get('https://api.example.com/report');
 
-      expect(
-        executor.configs.last.maxResponseBytes,
-        8 * 1024 * 1024,
-      );
+      expect(executor.configs.last.maxResponseBytes, 8 * 1024 * 1024);
     });
 
     test('Cancellation', () async {
@@ -607,7 +622,10 @@ void main() {
       );
       executor.bufferedResponses.add(rawResponse());
 
-      await client.put('/backups/nightly.zip', body: HttpBody.file('/var/tmp/nightly.zip'));
+      await client.put(
+        '/backups/nightly.zip',
+        body: HttpBody.file('/var/tmp/nightly.zip'),
+      );
 
       // The path travels to the engine; no bytes pass through the Dart heap.
       final sent = executor.bufferedRequests.single;
@@ -622,13 +640,15 @@ void main() {
       );
       final log = <String>[];
       executor.onSendBuffered = (request, body) async {
-        demux.pushEvent(RawEvent(
-          requestId: request.requestId,
-          kind: RawEventKind.downloadProgress,
-          a: 512,
-          b: 1024,
-          message: '',
-        ));
+        demux.pushEvent(
+          RawEvent(
+            requestId: request.requestId,
+            kind: RawEventKind.downloadProgress,
+            a: 512,
+            b: 1024,
+            message: '',
+          ),
+        );
         // Let the event delivery beat the response.
         await Future<void>.delayed(Duration.zero);
         return rawResponse(requestId: request.requestId);
@@ -647,17 +667,19 @@ void main() {
       final client = makeClient(
         settings: const ClientSettings(baseUrl: 'https://api.example.com'),
       );
-      executor.bufferedResponses.add(rawResponse(
-        timings: const RawTimings(
-          queueMs: 0.01,
-          dnsMs: 1,
-          connectMs: 2,
-          tlsMs: 3,
-          firstByteMs: 9,
-          redirectMs: 0,
-          totalMs: 12,
+      executor.bufferedResponses.add(
+        rawResponse(
+          timings: const RawTimings(
+            queueMs: 0.01,
+            dnsMs: 1,
+            connectMs: 2,
+            tlsMs: 3,
+            firstByteMs: 9,
+            redirectMs: 0,
+            totalMs: 12,
+          ),
         ),
-      ));
+      );
 
       final res = await client.get('/ping');
       expect(res.timings.dns, const Duration(milliseconds: 1));
@@ -667,8 +689,10 @@ void main() {
     });
 
     test('TLS settings', () async {
-      const certPem = '-----BEGIN CERTIFICATE-----\n…\n-----END CERTIFICATE-----';
-      const keyPem = '-----BEGIN PRIVATE KEY-----\n…\n-----END PRIVATE KEY-----';
+      const certPem =
+          '-----BEGIN CERTIFICATE-----\n…\n-----END CERTIFICATE-----';
+      const keyPem =
+          '-----BEGIN PRIVATE KEY-----\n…\n-----END PRIVATE KEY-----';
 
       final client = NitroHttpClient(
         settings: ClientSettings(
@@ -795,16 +819,20 @@ void main() {
       ];
 
       final lines = <String>[];
-      for (final c in client.cookiesFor(Uri.parse('https://api.example.com/'))) {
+      for (final c in client.cookiesFor(
+        Uri.parse('https://api.example.com/'),
+      )) {
         lines.add('${c.name}=${c.value} (${c.domain}${c.path})');
       }
       expect(lines, ['session=abc123 (api.example.com/)']);
 
-      client.setCookie(const Cookie(
-        name: 'consent',
-        value: 'granted',
-        domain: 'api.example.com',
-      ));
+      client.setCookie(
+        const Cookie(
+          name: 'consent',
+          value: 'granted',
+          domain: 'api.example.com',
+        ),
+      );
       client.flushCookies(); // also happens automatically on dispose()
 
       expect(executor.cookiesSet.single.name, 'consent');
@@ -918,9 +946,10 @@ void main() {
       client.dispose();
 
       final custom = RetryInterceptor(
-        shouldRetry: (response, error, attempt) =>
-            response?.statusCode == 503 ||
-            RetryPolicy.isRetryableByDefault(response, error),
+        shouldRetry:
+            (response, error, attempt) =>
+                response?.statusCode == 503 ||
+                RetryPolicy.isRetryableByDefault(response, error),
       );
       expect(custom, isA<Interceptor>());
     });
@@ -931,11 +960,13 @@ void main() {
       addTearDown(() => NitroHttp.overrideEngineExecutorForTesting(null));
 
       const cacheDir = '/tmp/nitro-http-cache';
-      NitroHttp.configureCache(HttpCacheConfig(
-        directory: cacheDir,
-        maxSizeBytes: 128 * 1024 * 1024,
-        maxEntryBytes: 8 * 1024 * 1024,
-      ));
+      NitroHttp.configureCache(
+        HttpCacheConfig(
+          directory: cacheDir,
+          maxSizeBytes: 128 * 1024 * 1024,
+          maxEntryBytes: 8 * 1024 * 1024,
+        ),
+      );
       expect(engine.cacheConfigs.single.maxSizeBytes, 128 * 1024 * 1024);
 
       final client = NitroHttpClient(
@@ -965,8 +996,10 @@ void main() {
       );
 
       final stats = NitroHttp.cacheStats();
-      expect('${stats.entryCount} entries, hit rate ${stats.hitRate}',
-          isNotEmpty);
+      expect(
+        '${stats.entryCount} entries, hit rate ${stats.hitRate}',
+        isNotEmpty,
+      );
       NitroHttp.clearCache();
       expect(engine.clearCacheCount, 1);
     });
@@ -1013,9 +1046,9 @@ void main() {
     test('package:http adapter', () async {
       // The README's default constructor loads the native library; the test
       // seam is `.wrap`, which is the same object over an injected client.
-      final client = NitroHttpCompatClient.wrap(makeClient(
-        settings: const ClientSettings(throwOnStatusCode: false),
-      ));
+      final client = NitroHttpCompatClient.wrap(
+        makeClient(settings: const ClientSettings(throwOnStatusCode: false)),
+      );
       executor.onStartStreamed = (request, body) {
         scheduleMicrotask(() {
           demux.push(chunk(request.requestId, utf8.encode('hello')));

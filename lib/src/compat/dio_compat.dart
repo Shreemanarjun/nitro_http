@@ -130,12 +130,13 @@ class NitroHttpDioAdapter implements HttpClientAdapter {
       // .baseUrl` from resolving it a second time.
       url: options.uri,
       headers: _requestHeaders(options),
-      body: requestStream == null
-          ? null
-          : nh.HttpBody.stream(
-              requestStream,
-              contentLength: _declaredContentLength(options),
-            ),
+      body:
+          requestStream == null
+              ? null
+              : nh.HttpBody.stream(
+                requestStream,
+                contentLength: _declaredContentLength(options),
+              ),
       // Always streamed: dio decides whether the caller wanted bytes, a string
       // or JSON, and buffering here would defeat `ResponseType.stream`.
       expectedBody: nh.HttpExpectedBody.stream,
@@ -175,9 +176,8 @@ class NitroHttpDioAdapter implements HttpClientAdapter {
       // HTTP/2 and HTTP/3 dropped the reason phrase from the protocol, so the
       // engine reports `''` for them. dio derives a phrase from the status code
       // when this is null, which is better than handing it an empty string.
-      statusMessage: response.reasonPhrase.isEmpty
-          ? null
-          : response.reasonPhrase,
+      statusMessage:
+          response.reasonPhrase.isEmpty ? null : response.reasonPhrase,
     );
   }
 
@@ -254,8 +254,20 @@ class NitroHttpDioAdapter implements HttpClientAdapter {
   /// web: an IMF-fixdate such as `Sun, 06 Nov 1994 08:49:37 GMT`.
   static String _httpDate(DateTime value) {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     final d = value.toUtc();
     String two(int n) => n.toString().padLeft(2, '0');
     return '${days[d.weekday - 1]}, ${two(d.day)} ${months[d.month - 1]} '

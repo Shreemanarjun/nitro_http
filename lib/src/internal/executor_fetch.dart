@@ -136,16 +136,21 @@ final class FetchRequestExecutor implements RequestExecutor {
   final http.Client _client;
   final void Function(bool)? _setCredentials;
   final TimingsLookup? _timings;
+
   /// [ClientSettings.crossOriginCredentials].
   final bool crossOriginCredentials;
+
   /// What to do with a setting a browser cannot honour.
   final UnsupportedSettingPolicy unsupported;
   final _aborts = <int, StreamSubscription<List<int>>>{};
   final _tokens = <int, Set<int>>{};
+
   /// In-flight requests that can still be given up on, by request id.
   final _pending = <int, Completer<RawResponse>>{};
+
   /// The request behind each in-flight id, so a cancellation can name it.
   final _cancelledRequests = <int, RawRequest>{};
+
   /// Sinks for streamed request bodies, by request id. A streamed upload is
   /// fed chunk by chunk by the runner long after `send` was called, so the body
   /// has to be a stream the client pulls from rather than bytes.
@@ -235,7 +240,8 @@ final class FetchRequestExecutor implements RequestExecutor {
     final unsupported = <String>[
       if (config.proxy.mode != RawProxyMode.system) 'proxySettings',
       if (config.dns.dohUrl.isNotEmpty) 'dnsSettings.dohUrl',
-      if (config.tls.pinnedSpkiSha256.isNotEmpty) 'tlsSettings.pinnedSpkiSha256',
+      if (config.tls.pinnedSpkiSha256.isNotEmpty)
+        'tlsSettings.pinnedSpkiSha256',
       if (config.tls.clientCertPem.isNotEmpty) 'tlsSettings (mTLS)',
       if (config.tls.trustedRootsPem.isNotEmpty) 'tlsSettings.trustedRootsPem',
       if (!config.tls.verifyCertificates) 'tlsSettings.insecure()',
@@ -294,8 +300,7 @@ final class FetchRequestExecutor implements RequestExecutor {
 
     Future<RawResponse> transfer() async {
       final response = await _send(request, body);
-      if (limit > 0 &&
-          (response.contentLength ?? -1) > limit) {
+      if (limit > 0 && (response.contentLength ?? -1) > limit) {
         // Nothing has been read yet, so this is the cheap refusal — the same one
         // `CURLOPT_MAXFILESIZE_LARGE` makes natively.
         return _failed(
@@ -437,14 +442,15 @@ final class FetchRequestExecutor implements RequestExecutor {
         );
         _reportProgress(request.requestId, received, total);
       },
-      onError: (Object error) => demux.pushChunk(
-        ChunkEvent(
-          requestId: request.requestId,
-          kind: 2,
-          aux: RawErrorKind.io.index,
-          bytes: Uint8List.fromList('$error'.codeUnits),
-        ),
-      ),
+      onError:
+          (Object error) => demux.pushChunk(
+            ChunkEvent(
+              requestId: request.requestId,
+              kind: 2,
+              aux: RawErrorKind.io.index,
+              bytes: Uint8List.fromList('$error'.codeUnits),
+            ),
+          ),
       onDone: () {
         demux.pushChunk(
           ChunkEvent(
@@ -466,10 +472,7 @@ final class FetchRequestExecutor implements RequestExecutor {
     if (request.bodyKind == RawBodyKind.streamed) {
       return _sendStreamed(request);
     }
-    final out = http.Request(
-      _methodOf(request),
-      Uri.parse(request.url),
-    );
+    final out = http.Request(_methodOf(request), Uri.parse(request.url));
     for (final header in request.headers) {
       out.headers[header.name] = header.value;
     }
@@ -517,8 +520,8 @@ final class FetchRequestExecutor implements RequestExecutor {
 
   String _methodOf(RawRequest request) =>
       request.customMethod.isNotEmpty
-      ? request.customMethod
-      : request.method.name.toUpperCase();
+          ? request.customMethod
+          : request.method.name.toUpperCase();
 
   RawResponseHead _headOf(
     RawRequest request,
@@ -591,25 +594,24 @@ final class FetchRequestExecutor implements RequestExecutor {
     RawErrorKind kind,
     String message,
     DateTime started,
-  ) =>
-      RawResponse(
-        requestId: request.requestId,
-        errorKind: kind,
-        errorMessage: message,
-        engineErrorCode: 0,
-        statusCode: 0,
-        reasonPhrase: '',
-        version: RawHttpVersion.http11,
-        finalUrl: request.url,
-        redirectCount: 0,
-        headers: const [],
-        body: Uint8List(0),
-        fromCache: false,
-        revalidated: false,
-        primaryIp: '',
-        primaryPort: 0,
-        timings: _timingsSince(started),
-      );
+  ) => RawResponse(
+    requestId: request.requestId,
+    errorKind: kind,
+    errorMessage: message,
+    engineErrorCode: 0,
+    statusCode: 0,
+    reasonPhrase: '',
+    version: RawHttpVersion.http11,
+    finalUrl: request.url,
+    redirectCount: 0,
+    headers: const [],
+    body: Uint8List(0),
+    fromCache: false,
+    revalidated: false,
+    primaryIp: '',
+    primaryPort: 0,
+    timings: _timingsSince(started),
+  );
 
   /// Publishes a download-progress event, the same shape the engine posts.
   ///
@@ -769,7 +771,9 @@ final class FetchRequestExecutor implements RequestExecutor {
     final controller = _uploads.remove(requestId);
     if (controller == null) return;
     // An errored sink aborts the request rather than sending a short body.
-    controller.addError(NitroHttpConfigurationException(engineMessage: message));
+    controller.addError(
+      NitroHttpConfigurationException(engineMessage: message),
+    );
     unawaited(controller.close());
   }
 
@@ -822,7 +826,8 @@ final class FetchStreamDemux implements StreamDemux {
   }
 
   @override
-  Stream<ChunkEvent> chunks(int requestId) => _chunkController(requestId).stream;
+  Stream<ChunkEvent> chunks(int requestId) =>
+      _chunkController(requestId).stream;
 
   /// Hands one progress event to whoever is reading [RawEvent.requestId].
   void pushEvent(RawEvent event) {
@@ -834,9 +839,8 @@ final class FetchStreamDemux implements StreamDemux {
   }
 
   @override
-  Stream<RawEvent> events(int requestId) => _events
-      .putIfAbsent(requestId, StreamController<RawEvent>.new)
-      .stream;
+  Stream<RawEvent> events(int requestId) =>
+      _events.putIfAbsent(requestId, StreamController<RawEvent>.new).stream;
 
   @override
   void release(int requestId) {

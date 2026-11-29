@@ -112,8 +112,10 @@ final class LogInterceptor extends Interceptor {
     final timings = response.meta.timings;
     final took = timings.isEmpty ? '-' : '${timings.total.inMilliseconds}ms';
     final cached = response.fromCache ? ' (cache)' : '';
-    sink('<-- ${response.statusCode} ${response.reasonPhrase} '
-        '${response.finalUrl} ${_sizeOf(response)} $took$cached');
+    sink(
+      '<-- ${response.statusCode} ${response.reasonPhrase} '
+      '${response.finalUrl} ${_sizeOf(response)} $took$cached',
+    );
     if (level.index >= HttpLogLevel.headers.index) {
       _writeHeaders(response.headers);
     }
@@ -130,15 +132,16 @@ final class LogInterceptor extends Interceptor {
     if (level == HttpLogLevel.none) return super.onError(exception);
 
     final url = exception.request?.url;
-    sink('<-- FAILED ${url ?? ''} ${exception.runtimeType}: ${exception.message}');
+    sink(
+      '<-- FAILED ${url ?? ''} ${exception.runtimeType}: ${exception.message}',
+    );
     return super.onError(exception);
   }
 
   void _writeHeaders(HttpHeaders headers) {
     for (final (name, value) in headers.entries) {
-      final shown = redactedHeaders.contains(name.toLowerCase())
-          ? '<redacted>'
-          : value;
+      final shown =
+          redactedHeaders.contains(name.toLowerCase()) ? '<redacted>' : value;
       sink('    $name: $shown');
     }
   }

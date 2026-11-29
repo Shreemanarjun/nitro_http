@@ -9,7 +9,10 @@ void main() {
         0.25,
       );
       expect(const ProgressSnapshot(transferred: 0, total: 100).fraction, 0.0);
-      expect(const ProgressSnapshot(transferred: 100, total: 100).fraction, 1.0);
+      expect(
+        const ProgressSnapshot(transferred: 100, total: 100).fraction,
+        1.0,
+      );
     });
 
     test('is null when the total is unknown, not zero', () {
@@ -20,7 +23,10 @@ void main() {
 
     test('is null for a non-positive total', () {
       expect(const ProgressSnapshot(transferred: 0, total: 0).fraction, isNull);
-      expect(const ProgressSnapshot(transferred: 5, total: -1).fraction, isNull);
+      expect(
+        const ProgressSnapshot(transferred: 5, total: -1).fraction,
+        isNull,
+      );
     });
 
     test('can exceed 1.0 when more arrives than advertised', () {
@@ -95,8 +101,8 @@ void main() {
   test('ProgressCallback accepts a nullable total', () {
     final seen = <(int, int?)>[];
     // ignore: prefer_function_declarations_over_variables
-    final ProgressCallback callback = (transferred, total) =>
-        seen.add((transferred, total));
+    final ProgressCallback callback =
+        (transferred, total) => seen.add((transferred, total));
 
     callback(10, 100);
     callback(20, null);

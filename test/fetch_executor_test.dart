@@ -170,10 +170,7 @@ void main() {
       final executor = FetchRequestExecutor(
         MockClient.streaming((r, body) async {
           return http.StreamedResponse(
-            Stream.fromIterable([
-              utf8.encode('one'),
-              utf8.encode('two'),
-            ]),
+            Stream.fromIterable([utf8.encode('one'), utf8.encode('two')]),
             200,
           );
         }),
@@ -303,10 +300,7 @@ void main() {
       final executor = FetchRequestExecutor(
         MockClient.streaming(
           (r, body) async => http.StreamedResponse(
-            Stream.fromIterable([
-              utf8.encode('12345'),
-              utf8.encode('67890'),
-            ]),
+            Stream.fromIterable([utf8.encode('12345'), utf8.encode('67890')]),
             200,
             contentLength: 10,
           ),
@@ -319,7 +313,10 @@ void main() {
       await pumpEventQueue();
 
       expect(events, isNotEmpty);
-      expect(events.every((e) => e.kind == RawEventKind.downloadProgress), isTrue);
+      expect(
+        events.every((e) => e.kind == RawEventKind.downloadProgress),
+        isTrue,
+      );
       expect(events.last.a, 10, reason: 'final event should carry every byte');
       expect(events.last.b, 10, reason: 'total should be the declared length');
       FetchStreamDemux.instance.release(1);
@@ -337,8 +334,7 @@ void main() {
       expect(seen, [false]);
     });
 
-    test('asking for them turns them on, and disabling cookies wins',
-        () async {
+    test('asking for them turns them on, and disabling cookies wins', () async {
       final seen = <bool>[];
       final executor = FetchRequestExecutor(
         MockClient((r) async => http.Response('', 200)),
@@ -410,51 +406,55 @@ void main() {
       return executor;
     }
 
-    test('a declared Content-Length over the limit fails before the body',
-        () async {
-      // The body is never read: the mock would hand over 4096 bytes, and the
-      // executor refuses on the header alone — the browser-side equivalent of
-      // `CURLOPT_MAXFILESIZE_LARGE`.
-      var bodyRead = false;
-      final executor = withLimit(
-        MockClient.streaming((r, body) async {
-          bodyRead = true;
-          return http.StreamedResponse(
-            Stream.value(List<int>.filled(4096, 65)),
-            200,
-            contentLength: 4096,
-          );
-        }),
-        1024,
-      );
+    test(
+      'a declared Content-Length over the limit fails before the body',
+      () async {
+        // The body is never read: the mock would hand over 4096 bytes, and the
+        // executor refuses on the header alone — the browser-side equivalent of
+        // `CURLOPT_MAXFILESIZE_LARGE`.
+        var bodyRead = false;
+        final executor = withLimit(
+          MockClient.streaming((r, body) async {
+            bodyRead = true;
+            return http.StreamedResponse(
+              Stream.value(List<int>.filled(4096, 65)),
+              200,
+              contentLength: 4096,
+            );
+          }),
+          1024,
+        );
 
-      final response = await executor.sendBuffered(request(), Uint8List(0));
-      expect(response.errorKind, RawErrorKind.responseTooLarge);
-      expect(response.errorMessage, contains('1024'));
-      expect(bodyRead, isTrue, reason: 'the mock never ran');
-      expect(response.body, isEmpty);
-    });
+        final response = await executor.sendBuffered(request(), Uint8List(0));
+        expect(response.errorKind, RawErrorKind.responseTooLarge);
+        expect(response.errorMessage, contains('1024'));
+        expect(bodyRead, isTrue, reason: 'the mock never ran');
+        expect(response.body, isEmpty);
+      },
+    );
 
-    test('a body that grows past the limit is cut off while it arrives',
-        () async {
-      // No declared length, so only the running count can catch this — and it
-      // has to stop reading rather than collect the whole body first.
-      final executor = withLimit(
-        MockClient.streaming(
-          (r, body) async => http.StreamedResponse(
-            Stream.fromIterable([
-              for (var i = 0; i < 8; i++) List<int>.filled(512, 65),
-            ]),
-            200,
+    test(
+      'a body that grows past the limit is cut off while it arrives',
+      () async {
+        // No declared length, so only the running count can catch this — and it
+        // has to stop reading rather than collect the whole body first.
+        final executor = withLimit(
+          MockClient.streaming(
+            (r, body) async => http.StreamedResponse(
+              Stream.fromIterable([
+                for (var i = 0; i < 8; i++) List<int>.filled(512, 65),
+              ]),
+              200,
+            ),
           ),
-        ),
-        1024,
-      );
+          1024,
+        );
 
-      final response = await executor.sendBuffered(request(), Uint8List(0));
-      expect(response.errorKind, RawErrorKind.responseTooLarge);
-      expect(response.body, isEmpty);
-    });
+        final response = await executor.sendBuffered(request(), Uint8List(0));
+        expect(response.errorKind, RawErrorKind.responseTooLarge);
+        expect(response.body, isEmpty);
+      },
+    );
 
     test('a body of exactly the limit is allowed through', () async {
       final executor = withLimit(
@@ -484,47 +484,51 @@ void main() {
       expect(response.body, hasLength(65536));
     });
 
-    test('a body under the limit with no declared length is untouched',
-        () async {
-      // The control: with nothing to check up front, the running count is the
-      // only thing deciding, and it must not fire early.
-      final executor = withLimit(
-        MockClient.streaming(
-          (r, body) async => http.StreamedResponse(
-            Stream.fromIterable([
-              for (var i = 0; i < 4; i++) List<int>.filled(200, 65),
-            ]),
-            200,
+    test(
+      'a body under the limit with no declared length is untouched',
+      () async {
+        // The control: with nothing to check up front, the running count is the
+        // only thing deciding, and it must not fire early.
+        final executor = withLimit(
+          MockClient.streaming(
+            (r, body) async => http.StreamedResponse(
+              Stream.fromIterable([
+                for (var i = 0; i < 4; i++) List<int>.filled(200, 65),
+              ]),
+              200,
+            ),
           ),
-        ),
-        1024,
-      );
+          1024,
+        );
 
-      final response = await executor.sendBuffered(request(), Uint8List(0));
-      expect(response.errorKind, RawErrorKind.none);
-      expect(response.body, hasLength(800));
-    });
+        final response = await executor.sendBuffered(request(), Uint8List(0));
+        expect(response.errorKind, RawErrorKind.none);
+        expect(response.body, hasLength(800));
+      },
+    );
 
-    test('a body that lands exactly on the limit across chunks is allowed',
-        () async {
-      // The boundary again, but reached one chunk at a time — the running count
-      // has to compare after adding, not before, or the last chunk is lost.
-      final executor = withLimit(
-        MockClient.streaming(
-          (r, body) async => http.StreamedResponse(
-            Stream.fromIterable([
-              for (var i = 0; i < 4; i++) List<int>.filled(256, 65),
-            ]),
-            200,
+    test(
+      'a body that lands exactly on the limit across chunks is allowed',
+      () async {
+        // The boundary again, but reached one chunk at a time — the running count
+        // has to compare after adding, not before, or the last chunk is lost.
+        final executor = withLimit(
+          MockClient.streaming(
+            (r, body) async => http.StreamedResponse(
+              Stream.fromIterable([
+                for (var i = 0; i < 4; i++) List<int>.filled(256, 65),
+              ]),
+              200,
+            ),
           ),
-        ),
-        1024,
-      );
+          1024,
+        );
 
-      final response = await executor.sendBuffered(request(), Uint8List(0));
-      expect(response.errorKind, RawErrorKind.none);
-      expect(response.body, hasLength(1024));
-    });
+        final response = await executor.sendBuffered(request(), Uint8List(0));
+        expect(response.errorKind, RawErrorKind.none);
+        expect(response.body, hasLength(1024));
+      },
+    );
 
     test('one byte past the limit is refused, not rounded down', () async {
       final executor = withLimit(
@@ -541,108 +545,118 @@ void main() {
       expect(response.errorKind, RawErrorKind.responseTooLarge);
     });
 
-    test('a declared length exactly at the limit is not refused up front',
-        () async {
-      final executor = withLimit(
-        MockClient.streaming(
-          (r, body) async => http.StreamedResponse(
-            Stream.value(List<int>.filled(1024, 65)),
-            200,
-            contentLength: 1024,
+    test(
+      'a declared length exactly at the limit is not refused up front',
+      () async {
+        final executor = withLimit(
+          MockClient.streaming(
+            (r, body) async => http.StreamedResponse(
+              Stream.value(List<int>.filled(1024, 65)),
+              200,
+              contentLength: 1024,
+            ),
           ),
-        ),
-        1024,
-      );
+          1024,
+        );
 
-      final response = await executor.sendBuffered(request(), Uint8List(0));
-      expect(response.errorKind, RawErrorKind.none);
-    });
+        final response = await executor.sendBuffered(request(), Uint8List(0));
+        expect(response.errorKind, RawErrorKind.none);
+      },
+    );
 
-    test('a streamed response under the limit still finishes normally',
-        () async {
-      // Proves the ceiling does not simply break streaming: the done chunk has
-      // to arrive, or the runner waits forever.
-      final executor = withLimit(
-        MockClient.streaming(
-          (r, body) async => http.StreamedResponse(
-            Stream.fromIterable([
-              for (var i = 0; i < 2; i++) List<int>.filled(100, 65),
-            ]),
-            200,
+    test(
+      'a streamed response under the limit still finishes normally',
+      () async {
+        // Proves the ceiling does not simply break streaming: the done chunk has
+        // to arrive, or the runner waits forever.
+        final executor = withLimit(
+          MockClient.streaming(
+            (r, body) async => http.StreamedResponse(
+              Stream.fromIterable([
+                for (var i = 0; i < 2; i++) List<int>.filled(100, 65),
+              ]),
+              200,
+            ),
           ),
-        ),
-        1024,
-      );
+          1024,
+        );
 
-      final chunks = <ChunkEvent>[];
-      FetchStreamDemux.instance.chunks(1).listen(chunks.add);
-      addTearDown(() => FetchStreamDemux.instance.release(1));
+        final chunks = <ChunkEvent>[];
+        FetchStreamDemux.instance.chunks(1).listen(chunks.add);
+        addTearDown(() => FetchStreamDemux.instance.release(1));
 
-      await executor.startStreamed(request(), Uint8List(0));
-      await pumpEventQueue();
+        await executor.startStreamed(request(), Uint8List(0));
+        await pumpEventQueue();
 
-      expect(chunks.where((c) => c.kind == 2), isEmpty, reason: 'reported a failure');
-      expect(chunks.last.kind, 1, reason: 'never reported done');
-    });
+        expect(
+          chunks.where((c) => c.kind == 2),
+          isEmpty,
+          reason: 'reported a failure',
+        );
+        expect(chunks.last.kind, 1, reason: 'never reported done');
+      },
+    );
 
-    test('a declared length over the limit fails a streamed request too',
-        () async {
-      final executor = withLimit(
-        MockClient.streaming(
-          (r, body) async => http.StreamedResponse(
-            Stream.value(List<int>.filled(4096, 65)),
-            200,
-            contentLength: 4096,
+    test(
+      'a declared length over the limit fails a streamed request too',
+      () async {
+        final executor = withLimit(
+          MockClient.streaming(
+            (r, body) async => http.StreamedResponse(
+              Stream.value(List<int>.filled(4096, 65)),
+              200,
+              contentLength: 4096,
+            ),
           ),
-        ),
-        1024,
-      );
+          1024,
+        );
 
-      final chunks = <ChunkEvent>[];
-      FetchStreamDemux.instance.chunks(1).listen(chunks.add);
-      addTearDown(() => FetchStreamDemux.instance.release(1));
+        final chunks = <ChunkEvent>[];
+        FetchStreamDemux.instance.chunks(1).listen(chunks.add);
+        addTearDown(() => FetchStreamDemux.instance.release(1));
 
-      await executor.startStreamed(request(), Uint8List(0));
-      await pumpEventQueue();
+        await executor.startStreamed(request(), Uint8List(0));
+        await pumpEventQueue();
 
-      expect(chunks.single.aux, RawErrorKind.responseTooLarge.index);
-    });
+        expect(chunks.single.aux, RawErrorKind.responseTooLarge.index);
+      },
+    );
 
-    test('a streamed response reports the ceiling down the chunk stream',
-        () async {
-      final executor = withLimit(
-        MockClient.streaming(
-          (r, body) async => http.StreamedResponse(
-            Stream.fromIterable([
-              for (var i = 0; i < 8; i++) List<int>.filled(512, 65),
-            ]),
-            200,
+    test(
+      'a streamed response reports the ceiling down the chunk stream',
+      () async {
+        final executor = withLimit(
+          MockClient.streaming(
+            (r, body) async => http.StreamedResponse(
+              Stream.fromIterable([
+                for (var i = 0; i < 8; i++) List<int>.filled(512, 65),
+              ]),
+              200,
+            ),
           ),
-        ),
-        1024,
-      );
+          1024,
+        );
 
-      final chunks = <ChunkEvent>[];
-      FetchStreamDemux.instance.chunks(1).listen(chunks.add);
-      addTearDown(() => FetchStreamDemux.instance.release(1));
+        final chunks = <ChunkEvent>[];
+        FetchStreamDemux.instance.chunks(1).listen(chunks.add);
+        addTearDown(() => FetchStreamDemux.instance.release(1));
 
-      await executor.startStreamed(request(), Uint8List(0));
-      await pumpEventQueue();
+        await executor.startStreamed(request(), Uint8List(0));
+        await pumpEventQueue();
 
-      final failure = chunks.lastWhere((c) => c.kind == 2);
-      expect(failure.aux, RawErrorKind.responseTooLarge.index);
-      expect(String.fromCharCodes(failure.bytes), contains('1024'));
-    });
+        final failure = chunks.lastWhere((c) => c.kind == 2);
+        expect(failure.aux, RawErrorKind.responseTooLarge.index);
+        expect(String.fromCharCodes(failure.bytes), contains('1024'));
+      },
+    );
   });
 
   group('cancellation', () {
     /// A response whose body never ends, so the request stays in flight until
     /// something cancels it.
     http.Client hanging() => MockClient.streaming(
-      (r, body) async => http.StreamedResponse(
-        StreamController<List<int>>().stream,
-        200,
-      ),
+      (r, body) async =>
+          http.StreamedResponse(StreamController<List<int>>().stream, 200),
     );
 
     test('cancelling an in-flight request completes it as cancelled', () async {
@@ -669,8 +683,7 @@ void main() {
       expect((await second).errorKind, RawErrorKind.cancelled);
     });
 
-    test('a token cancelled before the send refuses without a request',
-        () async {
+    test('a token cancelled before the send refuses without a request', () async {
       // The engine refuses a cancelled token in `startTask` before opening a
       // socket; this is the same refusal, and the client must never be reached.
       var reached = false;
@@ -738,32 +751,34 @@ void main() {
       expect(response.errorKind, RawErrorKind.none);
     });
 
-    test('a streamed request on a cancelled token reports it both ways',
-        () async {
-      final executor = FetchRequestExecutor(
-        MockClient((r) async => http.Response('', 200)),
-      );
-      executor.cancelToken(4, 'no longer wanted');
+    test(
+      'a streamed request on a cancelled token reports it both ways',
+      () async {
+        final executor = FetchRequestExecutor(
+          MockClient((r) async => http.Response('', 200)),
+        );
+        executor.cancelToken(4, 'no longer wanted');
 
-      final chunks = <ChunkEvent>[];
-      FetchStreamDemux.instance.chunks(1).listen(chunks.add);
-      addTearDown(() => FetchStreamDemux.instance.release(1));
+        final chunks = <ChunkEvent>[];
+        FetchStreamDemux.instance.chunks(1).listen(chunks.add);
+        addTearDown(() => FetchStreamDemux.instance.release(1));
 
-      final head = await executor.startStreamed(
-        RawRequest(
-          requestId: 1,
-          url: 'https://example.com/thing',
-          options: const RawRequestOptions(cancelTokenId: 4),
-        ),
-        Uint8List(0),
-      );
-      await pumpEventQueue();
+        final head = await executor.startStreamed(
+          RawRequest(
+            requestId: 1,
+            url: 'https://example.com/thing',
+            options: const RawRequestOptions(cancelTokenId: 4),
+          ),
+          Uint8List(0),
+        );
+        await pumpEventQueue();
 
-      // The head carries it for the caller awaiting the response, and the chunk
-      // stream carries it for whoever is already reading the body.
-      expect(head.errorKind, RawErrorKind.cancelled);
-      expect(chunks.single.aux, RawErrorKind.cancelled.index);
-    });
+        // The head carries it for the caller awaiting the response, and the chunk
+        // stream carries it for whoever is already reading the body.
+        expect(head.errorKind, RawErrorKind.cancelled);
+        expect(chunks.single.aux, RawErrorKind.cancelled.index);
+      },
+    );
   });
 
   group('streaming an upload body', () {
@@ -997,15 +1012,16 @@ void main() {
       // Proves the seam: a supplied lookup replaces the wall clock entirely.
       final executor = FetchRequestExecutor(
         MockClient((r) async => http.Response('ok', 200)),
-        timings: (url) => const RawTimings(
-          queueMs: 0,
-          dnsMs: 1,
-          connectMs: 2,
-          tlsMs: 3,
-          firstByteMs: 4,
-          redirectMs: 0,
-          totalMs: 5,
-        ),
+        timings:
+            (url) => const RawTimings(
+              queueMs: 0,
+              dnsMs: 1,
+              connectMs: 2,
+              tlsMs: 3,
+              firstByteMs: 4,
+              redirectMs: 0,
+              totalMs: 5,
+            ),
       );
 
       final response = await executor.sendBuffered(request(), Uint8List(0));

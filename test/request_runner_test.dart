@@ -16,8 +16,9 @@ void main() {
   late FakeRequestExecutor executor;
   late FakeStreamDemux demux;
 
-  RequestRunner runnerWith([ClientSettings settings = const ClientSettings()]) =>
-      RequestRunner(executor: executor, demux: demux, settings: settings);
+  RequestRunner runnerWith([
+    ClientSettings settings = const ClientSettings(),
+  ]) => RequestRunner(executor: executor, demux: demux, settings: settings);
 
   setUp(() {
     executor = FakeRequestExecutor();
@@ -89,76 +90,89 @@ void main() {
       );
 
       expect(response, isA<HttpBytesResponse>());
-      expect(
-        (response as HttpBytesResponse).bodyBytes,
-        <int>[0xff, 0x00, 0x01],
-      );
+      expect((response as HttpBytesResponse).bodyBytes, <int>[
+        0xff,
+        0x00,
+        0x01,
+      ]);
     });
 
-    test('the body content type is merged in without overriding the caller', () async {
-      executor.bufferedResponses
-        ..add(rawResponse())
-        ..add(rawResponse());
-      final runner = runnerWith();
+    test(
+      'the body content type is merged in without overriding the caller',
+      () async {
+        executor.bufferedResponses
+          ..add(rawResponse())
+          ..add(rawResponse());
+        final runner = runnerWith();
 
-      await runner.send(
-        fakeRequest(method: HttpMethod.post, body: const HttpBody.json(1)),
-      );
-      await runner.send(
-        fakeRequest(
-          method: HttpMethod.post,
-          headers: HttpHeaders()..set('content-type', 'application/vnd.me+json'),
-          body: const HttpBody.json(1),
-        ),
-      );
+        await runner.send(
+          fakeRequest(method: HttpMethod.post, body: const HttpBody.json(1)),
+        );
+        await runner.send(
+          fakeRequest(
+            method: HttpMethod.post,
+            headers:
+                HttpHeaders()..set('content-type', 'application/vnd.me+json'),
+            body: const HttpBody.json(1),
+          ),
+        );
 
-      String contentTypeOf(int index) => executor
-          .bufferedRequests[index]
-          .request
-          .headers
-          .firstWhere((h) => h.name.toLowerCase() == 'content-type')
-          .value;
+        String contentTypeOf(int index) =>
+            executor.bufferedRequests[index].request.headers
+                .firstWhere((h) => h.name.toLowerCase() == 'content-type')
+                .value;
 
-      expect(contentTypeOf(0), 'application/json; charset=utf-8');
-      expect(contentTypeOf(1), 'application/vnd.me+json');
-    });
+        expect(contentTypeOf(0), 'application/json; charset=utf-8');
+        expect(contentTypeOf(1), 'application/vnd.me+json');
+      },
+    );
 
-    test('a non-2xx throws by default, carrying status, headers and body', () async {
-      executor.bufferedResponses.add(
-        rawResponse(
-          status: 503,
-          body: _bytes('over capacity'),
-          headers: const <RawHeader>[
-            RawHeader(name: 'Retry-After', value: '30'),
-          ],
-        ),
-      );
+    test(
+      'a non-2xx throws by default, carrying status, headers and body',
+      () async {
+        executor.bufferedResponses.add(
+          rawResponse(
+            status: 503,
+            body: _bytes('over capacity'),
+            headers: const <RawHeader>[
+              RawHeader(name: 'Retry-After', value: '30'),
+            ],
+          ),
+        );
 
-      await expectLater(
-        runnerWith().send(fakeRequest()),
-        throwsA(
-          isA<NitroHttpStatusCodeException>()
-              .having((e) => e.statusCode, 'statusCode', 503)
-              .having((e) => e.headers['retry-after'], 'Retry-After', '30')
-              .having((e) => utf8.decode(e.body), 'body', 'over capacity'),
-        ),
-      );
-      expect(demux.released, hasLength(1), reason: 'released on the throw path');
-    });
+        await expectLater(
+          runnerWith().send(fakeRequest()),
+          throwsA(
+            isA<NitroHttpStatusCodeException>()
+                .having((e) => e.statusCode, 'statusCode', 503)
+                .having((e) => e.headers['retry-after'], 'Retry-After', '30')
+                .having((e) => utf8.decode(e.body), 'body', 'over capacity'),
+          ),
+        );
+        expect(
+          demux.released,
+          hasLength(1),
+          reason: 'released on the throw path',
+        );
+      },
+    );
 
-    test('a non-2xx is an ordinary response when throwing is disabled', () async {
-      executor.bufferedResponses.add(
-        rawResponse(status: 404, body: _bytes('nope')),
-      );
+    test(
+      'a non-2xx is an ordinary response when throwing is disabled',
+      () async {
+        executor.bufferedResponses.add(
+          rawResponse(status: 404, body: _bytes('nope')),
+        );
 
-      final response =
-          await runnerWith(const ClientSettings(throwOnStatusCode: false))
-              .send(fakeRequest());
+        final response = await runnerWith(
+          const ClientSettings(throwOnStatusCode: false),
+        ).send(fakeRequest());
 
-      expect(response.statusCode, 404);
-      expect(response.isSuccess, isFalse);
-      expect((response as HttpTextResponse).body, 'nope');
-    });
+        expect(response.statusCode, 404);
+        expect(response.isSuccess, isFalse);
+        expect((response as HttpTextResponse).body, 'nope');
+      },
+    );
 
     test('every error kind surfaces as its mapped exception', () async {
       final runner = runnerWith();
@@ -206,22 +220,25 @@ void main() {
       return (response, executor.streamedRequests.last.request.requestId);
     }
 
-    test('chunks are delivered in order and the stream closes on done', () async {
-      final (response, id) = await start();
-      final collected = <int>[];
-      final done = Completer<void>();
+    test(
+      'chunks are delivered in order and the stream closes on done',
+      () async {
+        final (response, id) = await start();
+        final collected = <int>[];
+        final done = Completer<void>();
 
-      response.body.listen(collected.addAll, onDone: done.complete);
-      demux
-        ..push(chunk(id, <int>[1, 2]))
-        ..push(chunk(id, <int>[3]))
-        ..push(doneChunk(id));
-      await done.future;
+        response.body.listen(collected.addAll, onDone: done.complete);
+        demux
+          ..push(chunk(id, <int>[1, 2]))
+          ..push(chunk(id, <int>[3]))
+          ..push(doneChunk(id));
+        await done.future;
 
-      expect(collected, <int>[1, 2, 3]);
-      expect(response.contentLength, 3);
-      expect(demux.released, <int>[id]);
-    });
+        expect(collected, <int>[1, 2, 3]);
+        expect(response.contentLength, 3);
+        expect(demux.released, <int>[id]);
+      },
+    );
 
     test('a negative content length is reported as unknown', () async {
       final (response, id) = await start(head: rawHead());
@@ -233,39 +250,42 @@ void main() {
       expect(response.contentLength, isNull);
     });
 
-    test('grants the initial window, tops up per batch, and releases at the end', () async {
-      final (response, id) = await start();
-      final done = Completer<void>();
-      response.body.listen(null, onDone: done.complete);
+    test(
+      'grants the initial window, tops up per batch, and releases at the end',
+      () async {
+        final (response, id) = await start();
+        final done = Completer<void>();
+        response.body.listen(null, onDone: done.complete);
 
-      expect(executor.credits, <CreditGrant>[
-        (requestId: id, chunkCount: kInitialCredits, ackedChunks: 0),
-      ]);
+        expect(executor.credits, <CreditGrant>[
+          (requestId: id, chunkCount: kInitialCredits, ackedChunks: 0),
+        ]);
 
-      for (var i = 0; i < 2 * kCreditBatch; i++) {
-        demux.push(chunk(id, <int>[i]));
-      }
-      await pumpEventQueue();
+        for (var i = 0; i < 2 * kCreditBatch; i++) {
+          demux.push(chunk(id, <int>[i]));
+        }
+        await pumpEventQueue();
 
-      expect(executor.credits, <CreditGrant>[
-        (requestId: id, chunkCount: kInitialCredits, ackedChunks: 0),
-        (requestId: id, chunkCount: kCreditBatch, ackedChunks: kCreditBatch),
-        (
+        expect(executor.credits, <CreditGrant>[
+          (requestId: id, chunkCount: kInitialCredits, ackedChunks: 0),
+          (requestId: id, chunkCount: kCreditBatch, ackedChunks: kCreditBatch),
+          (
+            requestId: id,
+            chunkCount: kCreditBatch,
+            ackedChunks: 2 * kCreditBatch,
+          ),
+        ]);
+
+        demux.push(doneChunk(id));
+        await done.future;
+
+        expect(executor.credits.last, (
           requestId: id,
-          chunkCount: kCreditBatch,
-          ackedChunks: 2 * kCreditBatch,
-        ),
-      ]);
-
-      demux.push(doneChunk(id));
-      await done.future;
-
-      expect(executor.credits.last, (
-        requestId: id,
-        chunkCount: 0,
-        ackedChunks: 2 * kCreditBatch + 1,
-      ));
-    });
+          chunkCount: 0,
+          ackedChunks: 2 * kCreditBatch + 1,
+        ));
+      },
+    );
 
     test('a paused consumer withholds credits until it resumes', () async {
       final (response, id) = await start();
@@ -278,13 +298,9 @@ void main() {
       }
       await pumpEventQueue();
 
-      expect(
-        executor.credits,
-        <CreditGrant>[
-          (requestId: id, chunkCount: kInitialCredits, ackedChunks: 0),
-        ],
-        reason: 'backpressure must close the TCP window, not buffer in Dart',
-      );
+      expect(executor.credits, <CreditGrant>[
+        (requestId: id, chunkCount: kInitialCredits, ackedChunks: 0),
+      ], reason: 'backpressure must close the TCP window, not buffer in Dart');
 
       sub.resume();
       await pumpEventQueue();
@@ -315,31 +331,34 @@ void main() {
       expect(demux.released, <int>[id]);
     });
 
-    test('an error chunk surfaces as the mapped exception after the data', () async {
-      final (response, id) = await start();
-      final collected = <int>[];
-      Object? error;
-      final done = Completer<void>();
+    test(
+      'an error chunk surfaces as the mapped exception after the data',
+      () async {
+        final (response, id) = await start();
+        final collected = <int>[];
+        Object? error;
+        final done = Completer<void>();
 
-      response.body.listen(
-        collected.addAll,
-        onError: (Object e) => error = e,
-        onDone: done.complete,
-      );
-      demux
-        ..push(chunk(id, <int>[1, 2, 3]))
-        ..push(errorChunk(id, RawErrorKind.timeoutIdle, 'stalled'));
-      await done.future;
+        response.body.listen(
+          collected.addAll,
+          onError: (Object e) => error = e,
+          onDone: done.complete,
+        );
+        demux
+          ..push(chunk(id, <int>[1, 2, 3]))
+          ..push(errorChunk(id, RawErrorKind.timeoutIdle, 'stalled'));
+        await done.future;
 
-      expect(collected, <int>[1, 2, 3]);
-      expect(
-        error,
-        isA<NitroHttpTimeoutException>()
-            .having((e) => e.stage, 'stage', TimeoutStage.idle)
-            .having((e) => e.engineMessage, 'engineMessage', 'stalled'),
-      );
-      expect(demux.released, <int>[id]);
-    });
+        expect(collected, <int>[1, 2, 3]);
+        expect(
+          error,
+          isA<NitroHttpTimeoutException>()
+              .having((e) => e.stage, 'stage', TimeoutStage.idle)
+              .having((e) => e.engineMessage, 'engineMessage', 'stalled'),
+        );
+        expect(demux.released, <int>[id]);
+      },
+    );
 
     test('a head error throws before any body stream exists', () async {
       executor.streamedHeads.add(
@@ -397,25 +416,31 @@ void main() {
       expect(demux.released, <int>[id]);
     });
 
-    test('send routes to the streamed path for a stream body expectation', () async {
-      executor.streamedHeads.add(rawHead());
-      final response = await runnerWith().send(
-        HttpRequest(
-          url: Uri.parse('https://example.com/'),
-          expectedBody: HttpExpectedBody.stream,
-        ),
-      );
+    test(
+      'send routes to the streamed path for a stream body expectation',
+      () async {
+        executor.streamedHeads.add(rawHead());
+        final response = await runnerWith().send(
+          HttpRequest(
+            url: Uri.parse('https://example.com/'),
+            expectedBody: HttpExpectedBody.stream,
+          ),
+        );
 
-      expect(response, isA<HttpStreamResponse>());
-      expect(executor.streamedRequests, hasLength(1));
-      expect(executor.bufferedRequests, isEmpty);
+        expect(response, isA<HttpStreamResponse>());
+        expect(executor.streamedRequests, hasLength(1));
+        expect(executor.bufferedRequests, isEmpty);
 
-      final id = executor.streamedRequests.single.request.requestId;
-      final done = Completer<void>();
-      (response as HttpStreamResponse).body.listen(null, onDone: done.complete);
-      demux.push(doneChunk(id));
-      await done.future;
-    });
+        final id = executor.streamedRequests.single.request.requestId;
+        final done = Completer<void>();
+        (response as HttpStreamResponse).body.listen(
+          null,
+          onDone: done.complete,
+        );
+        demux.push(doneChunk(id));
+        await done.future;
+      },
+    );
   });
 
   group('upload pump', () {
@@ -491,7 +516,10 @@ void main() {
           runnerWith().sendBuffered(
             fakeRequest(
               method: HttpMethod.post,
-              body: HttpBody.stream(source.stream, contentLength: contentLength),
+              body: HttpBody.stream(
+                source.stream,
+                contentLength: contentLength,
+              ),
             ),
           ),
         );
@@ -499,30 +527,32 @@ void main() {
         return executor.bufferedRequests.single.request.requestId;
       }
 
-      test('chunks are written, not fed, and the writer is released at the end',
-          () async {
-        final id = await startUpload();
-        source
-          ..add(<int>[1, 2])
-          ..add(<int>[3]);
-        await pumpEventQueue();
+      test(
+        'chunks are written, not fed, and the writer is released at the end',
+        () async {
+          final id = await startUpload();
+          source
+            ..add(<int>[1, 2])
+            ..add(<int>[3]);
+          await pumpEventQueue();
 
-        expect(writer.written.map((c) => c.toList()), <List<int>>[
-          <int>[1, 2],
-          <int>[3],
-        ]);
-        expect(executor.uploadChunks, isEmpty);
-        expect(writer.releaseCount, 0);
+          expect(writer.written.map((c) => c.toList()), <List<int>>[
+            <int>[1, 2],
+            <int>[3],
+          ]);
+          expect(executor.uploadChunks, isEmpty);
+          expect(writer.releaseCount, 0);
 
-        await source.close();
-        await pumpEventQueue();
-        expect(executor.finishedUploads, <int>[id]);
-        expect(writer.releaseCount, 1);
+          await source.close();
+          await pumpEventQueue();
+          expect(executor.finishedUploads, <int>[id]);
+          expect(writer.releaseCount, 1);
 
-        response.complete(rawResponse());
-        await pumpEventQueue();
-        expect(writer.releaseCount, 1, reason: 'released exactly once');
-      });
+          response.complete(rawResponse());
+          await pumpEventQueue();
+          expect(writer.releaseCount, 1, reason: 'released exactly once');
+        },
+      );
 
       test('pauses at the depth the engine names, not the default', () async {
         final id = await startUpload();
@@ -571,30 +601,36 @@ void main() {
         await pumpEventQueue();
       });
 
-      test('a writer that never opens hands the upload back to feeding', () async {
-        // Refused on the very first chunk means there was no direct path for
-        // this request; the body must still go out, the ordinary way.
-        final id = await startUpload();
-        writer.closed = true;
-        source
-          ..add(<int>[1, 2])
-          ..add(<int>[3]);
-        await pumpEventQueue();
+      test(
+        'a writer that never opens hands the upload back to feeding',
+        () async {
+          // Refused on the very first chunk means there was no direct path for
+          // this request; the body must still go out, the ordinary way.
+          final id = await startUpload();
+          writer.closed = true;
+          source
+            ..add(<int>[1, 2])
+            ..add(<int>[3]);
+          await pumpEventQueue();
 
-        expect(writer.written, isEmpty);
-        expect(writer.releaseCount, 1, reason: 'the dead writer is let go');
-        expect(executor.uploadChunks.map((c) => c.bytes.toList()), <List<int>>[
-          <int>[1, 2],
-          <int>[3],
-        ]);
+          expect(writer.written, isEmpty);
+          expect(writer.releaseCount, 1, reason: 'the dead writer is let go');
+          expect(
+            executor.uploadChunks.map((c) => c.bytes.toList()),
+            <List<int>>[
+              <int>[1, 2],
+              <int>[3],
+            ],
+          );
 
-        await source.close();
-        await pumpEventQueue();
-        expect(executor.finishedUploads, <int>[id]);
-        expect(writer.releaseCount, 1, reason: 'and not released twice');
-        response.complete(rawResponse());
-        await pumpEventQueue();
-      });
+          await source.close();
+          await pumpEventQueue();
+          expect(executor.finishedUploads, <int>[id]);
+          expect(writer.releaseCount, 1, reason: 'and not released twice');
+          response.complete(rawResponse());
+          await pumpEventQueue();
+        },
+      );
 
       test('stops writing once the engine can take no more', () async {
         await startUpload();
@@ -608,7 +644,11 @@ void main() {
         expect(writer.written.map((c) => c.toList()), <List<int>>[
           <int>[1],
         ]);
-        expect(executor.uploadChunks, isEmpty, reason: 'no fallback to feeding');
+        expect(
+          executor.uploadChunks,
+          isEmpty,
+          reason: 'no fallback to feeding',
+        );
 
         response.complete(rawResponse());
         await pumpEventQueue();
@@ -616,62 +656,67 @@ void main() {
       });
     });
 
-    test('pauses above the high-water mark and resumes on a drain event', () async {
-      final id = await startUpload();
-      executor.onFeedUploadChunk = (_, chunk) =>
-          chunk.length > 1 ? kUploadHighWaterMark : 0;
+    test(
+      'pauses above the high-water mark and resumes on a drain event',
+      () async {
+        final id = await startUpload();
+        executor.onFeedUploadChunk =
+            (_, chunk) => chunk.length > 1 ? kUploadHighWaterMark : 0;
 
-      source.add(<int>[1]);
-      await pumpEventQueue();
-      expect(transitions, isEmpty);
+        source.add(<int>[1]);
+        await pumpEventQueue();
+        expect(transitions, isEmpty);
 
-      source.add(<int>[1, 2]);
-      await pumpEventQueue();
-      expect(transitions, <String>['pause']);
+        source.add(<int>[1, 2]);
+        await pumpEventQueue();
+        expect(transitions, <String>['pause']);
 
-      // A drain still above the mark must not resume the source.
-      demux.pushEvent(drainEvent(id, kUploadHighWaterMark));
-      await pumpEventQueue();
-      expect(transitions, <String>['pause']);
+        // A drain still above the mark must not resume the source.
+        demux.pushEvent(drainEvent(id, kUploadHighWaterMark));
+        await pumpEventQueue();
+        expect(transitions, <String>['pause']);
 
-      demux.pushEvent(drainEvent(id, 1024));
-      await pumpEventQueue();
-      expect(transitions, <String>['pause', 'resume']);
+        demux.pushEvent(drainEvent(id, 1024));
+        await pumpEventQueue();
+        expect(transitions, <String>['pause', 'resume']);
 
-      response.complete(rawResponse());
-      await pumpEventQueue();
-    });
+        response.complete(rawResponse());
+        await pumpEventQueue();
+      },
+    );
 
-    test('a failing source aborts the upload instead of truncating it', () async {
-      final id = await startUpload();
+    test(
+      'a failing source aborts the upload instead of truncating it',
+      () async {
+        final id = await startUpload();
 
-      source
-        ..add(<int>[1])
-        ..addError(StateError('disk went away'));
-      await pumpEventQueue();
+        source
+          ..add(<int>[1])
+          ..addError(StateError('disk went away'));
+        await pumpEventQueue();
 
-      expect(executor.finishedUploads, isEmpty);
-      expect(executor.failedUploads, hasLength(1));
-      expect(executor.failedUploads.single.requestId, id);
-      expect(
-        executor.failedUploads.single.message,
-        contains('disk went away'),
-      );
+        expect(executor.finishedUploads, isEmpty);
+        expect(executor.failedUploads, hasLength(1));
+        expect(executor.failedUploads.single.requestId, id);
+        expect(
+          executor.failedUploads.single.message,
+          contains('disk went away'),
+        );
 
-      response.complete(rawResponse());
-      await pumpEventQueue();
-      await source.close();
-    });
+        response.complete(rawResponse());
+        await pumpEventQueue();
+        await source.close();
+      },
+    );
 
     test('a multipart body is composed and pumped as a stream', () async {
       unawaited(
         runnerWith().sendBuffered(
           fakeRequest(
             method: HttpMethod.post,
-            body: const HttpBody.multipart(
-              <MultipartItem>[MultipartItem.text('a', 'x')],
-              boundary: 'B',
-            ),
+            body: const HttpBody.multipart(<MultipartItem>[
+              MultipartItem.text('a', 'x'),
+            ], boundary: 'B'),
           ),
         ),
       );
@@ -685,9 +730,7 @@ void main() {
         reason: 'the declared length must match what was actually fed',
       );
       expect(
-        utf8.decode(<int>[
-          for (final c in executor.uploadChunks) ...c.bytes,
-        ]),
+        utf8.decode(<int>[for (final c in executor.uploadChunks) ...c.bytes]),
         '--B\r\n'
         'Content-Disposition: form-data; name="a"\r\n'
         '\r\n'
@@ -701,67 +744,70 @@ void main() {
       await pumpEventQueue();
     });
 
-    test('progress wiring and the pump share the request event stream', () async {
-      // Both consumers subscribe to `demux.events(id)`. A single-subscription
-      // event stream would blow up here, which is exactly how the real bug
-      // showed itself: an upload with a progress callback threw instead of
-      // uploading.
-      final sent = <(int, int?)>[];
-      final received = <(int, int?)>[];
+    test(
+      'progress wiring and the pump share the request event stream',
+      () async {
+        // Both consumers subscribe to `demux.events(id)`. A single-subscription
+        // event stream would blow up here, which is exactly how the real bug
+        // showed itself: an upload with a progress callback threw instead of
+        // uploading.
+        final sent = <(int, int?)>[];
+        final received = <(int, int?)>[];
 
-      unawaited(
-        runnerWith().sendBuffered(
-          HttpRequest(
-            url: Uri.parse('https://example.com/'),
-            method: HttpMethod.post,
-            body: HttpBody.stream(source.stream),
-            onSendProgress: (t, total) => sent.add((t, total)),
-            onReceiveProgress: (t, total) => received.add((t, total)),
+        unawaited(
+          runnerWith().sendBuffered(
+            HttpRequest(
+              url: Uri.parse('https://example.com/'),
+              method: HttpMethod.post,
+              body: HttpBody.stream(source.stream),
+              onSendProgress: (t, total) => sent.add((t, total)),
+              onReceiveProgress: (t, total) => received.add((t, total)),
+            ),
           ),
-        ),
-      );
-      await pumpEventQueue();
+        );
+        await pumpEventQueue();
 
-      final id = executor.bufferedRequests.single.request.requestId;
-      expect(
-        executor.bufferedRequests.single.request.options.reportProgress,
-        isTrue,
-      );
+        final id = executor.bufferedRequests.single.request.requestId;
+        expect(
+          executor.bufferedRequests.single.request.options.reportProgress,
+          isTrue,
+        );
 
-      // The pump still feeds.
-      executor.onFeedUploadChunk = (_, chunk) =>
-          chunk.length > 1 ? kUploadHighWaterMark : 0;
-      source.add(<int>[1]);
-      await pumpEventQueue();
-      expect(executor.uploadChunks.single.bytes, <int>[1]);
-      expect(transitions, isEmpty);
+        // The pump still feeds.
+        executor.onFeedUploadChunk =
+            (_, chunk) => chunk.length > 1 ? kUploadHighWaterMark : 0;
+        source.add(<int>[1]);
+        await pumpEventQueue();
+        expect(executor.uploadChunks.single.bytes, <int>[1]);
+        expect(transitions, isEmpty);
 
-      // Progress events still reach the callbacks.
-      demux
-        ..pushEvent(progressEvent(id, transferred: 1, total: 4, upload: true))
-        ..pushEvent(progressEvent(id, transferred: 2, total: 8));
-      await pumpEventQueue();
-      expect(sent, <(int, int?)>[(1, 4)]);
-      expect(received, <(int, int?)>[(2, 8)]);
+        // Progress events still reach the callbacks.
+        demux
+          ..pushEvent(progressEvent(id, transferred: 1, total: 4, upload: true))
+          ..pushEvent(progressEvent(id, transferred: 2, total: 8));
+        await pumpEventQueue();
+        expect(sent, <(int, int?)>[(1, 4)]);
+        expect(received, <(int, int?)>[(2, 8)]);
 
-      // The high-water mark still pauses, and a drain still resumes — even
-      // though the progress listener sees the same drain event.
-      source.add(<int>[2, 3]);
-      await pumpEventQueue();
-      expect(transitions, <String>['pause']);
+        // The high-water mark still pauses, and a drain still resumes — even
+        // though the progress listener sees the same drain event.
+        source.add(<int>[2, 3]);
+        await pumpEventQueue();
+        expect(transitions, <String>['pause']);
 
-      demux.pushEvent(drainEvent(id, 0));
-      await pumpEventQueue();
-      expect(transitions, <String>['pause', 'resume']);
+        demux.pushEvent(drainEvent(id, 0));
+        await pumpEventQueue();
+        expect(transitions, <String>['pause', 'resume']);
 
-      await source.close();
-      await pumpEventQueue();
-      expect(executor.finishedUploads, <int>[id]);
+        await source.close();
+        await pumpEventQueue();
+        expect(executor.finishedUploads, <int>[id]);
 
-      response.complete(rawResponse(body: _bytes('abc')));
-      await pumpEventQueue();
-      expect(received.last, (3, 3));
-    });
+        response.complete(rawResponse(body: _bytes('abc')));
+        await pumpEventQueue();
+        expect(received.last, (3, 3));
+      },
+    );
   });
 
   group('cancellation', () {
@@ -774,10 +820,7 @@ void main() {
       };
 
       final future = runnerWith().sendBuffered(
-        HttpRequest(
-          url: Uri.parse('https://example.com/'),
-          cancelToken: token,
-        ),
+        HttpRequest(url: Uri.parse('https://example.com/'), cancelToken: token),
       );
       await pumpEventQueue();
 
@@ -810,18 +853,23 @@ void main() {
       );
     });
 
-    test('a request with no token carries the 0 sentinel and calls nothing',
-        () async {
-      executor.bufferedResponses.add(rawResponse());
+    test(
+      'a request with no token carries the 0 sentinel and calls nothing',
+      () async {
+        executor.bufferedResponses.add(rawResponse());
 
-      await runnerWith().sendBuffered(
-        HttpRequest(url: Uri.parse('https://example.com/')),
-      );
+        await runnerWith().sendBuffered(
+          HttpRequest(url: Uri.parse('https://example.com/')),
+        );
 
-      expect(executor.bufferedRequests.single.request.options.cancelTokenId, 0);
-      expect(executor.cancelledTokens, isEmpty);
-      expect(executor.releasedTokens, isEmpty);
-    });
+        expect(
+          executor.bufferedRequests.single.request.options.cancelTokenId,
+          0,
+        );
+        expect(executor.cancelledTokens, isEmpty);
+        expect(executor.releasedTokens, isEmpty);
+      },
+    );
 
     test('a token cancelled before the send is not registered again', () async {
       final token = CancelToken()..cancel('too late');
@@ -943,10 +991,7 @@ void main() {
       executor.streamedHeads.add(rawHead());
 
       final response = await runnerWith().sendStreamed(
-        HttpRequest(
-          url: Uri.parse('https://example.com/'),
-          cancelToken: token,
-        ),
+        HttpRequest(url: Uri.parse('https://example.com/'), cancelToken: token),
       );
 
       expect(
@@ -1026,7 +1071,9 @@ void main() {
       final id = executor.bufferedRequests.single.request.requestId;
 
       demux
-        ..pushEvent(progressEvent(id, transferred: 10, total: 100, upload: true))
+        ..pushEvent(
+          progressEvent(id, transferred: 10, total: 100, upload: true),
+        )
         ..pushEvent(progressEvent(id, transferred: 5, total: 50))
         ..pushEvent(progressEvent(id, transferred: 7))
         ..pushEvent(
@@ -1050,31 +1097,35 @@ void main() {
       expect(received.last, (4, 4));
     });
 
-    test('completion synthesises the terminal send tick for a known body',
-        () async {
-      // Native does emit one, but on a different port from the completion, so
-      // it can lose the race to the subscription being cancelled.
-      final sent = <(int, int?)>[];
-      final held = Completer<RawResponse>();
-      executor.onSendBuffered = (_, _) => held.future;
+    test(
+      'completion synthesises the terminal send tick for a known body',
+      () async {
+        // Native does emit one, but on a different port from the completion, so
+        // it can lose the race to the subscription being cancelled.
+        final sent = <(int, int?)>[];
+        final held = Completer<RawResponse>();
+        executor.onSendBuffered = (_, _) => held.future;
 
-      final future = runnerWith().sendBuffered(
-        HttpRequest(
-          url: Uri.parse('https://example.com/'),
-          method: HttpMethod.post,
-          body: HttpBody.bytes(_bytes('abcd')),
-          onSendProgress: (t, total) => sent.add((t, total)),
-        ),
-      );
-      await pumpEventQueue();
-      final id = executor.bufferedRequests.single.request.requestId;
-      demux.pushEvent(progressEvent(id, transferred: 1, total: 4, upload: true));
-      await pumpEventQueue();
+        final future = runnerWith().sendBuffered(
+          HttpRequest(
+            url: Uri.parse('https://example.com/'),
+            method: HttpMethod.post,
+            body: HttpBody.bytes(_bytes('abcd')),
+            onSendProgress: (t, total) => sent.add((t, total)),
+          ),
+        );
+        await pumpEventQueue();
+        final id = executor.bufferedRequests.single.request.requestId;
+        demux.pushEvent(
+          progressEvent(id, transferred: 1, total: 4, upload: true),
+        );
+        await pumpEventQueue();
 
-      held.complete(rawResponse());
-      await future;
-      expect(sent, <(int, int?)>[(1, 4), (4, 4)]);
-    });
+        held.complete(rawResponse());
+        await future;
+        expect(sent, <(int, int?)>[(1, 4), (4, 4)]);
+      },
+    );
 
     test('the streamed path reports bytes as chunks arrive', () async {
       final received = <(int, int?)>[];
@@ -1140,29 +1191,33 @@ void main() {
       expect(executor.cancelAllCount, 1);
     });
 
-    test('dispose cancels everything, disposes once, and refuses later work', () {
-      final runner = runnerWith()
-        ..dispose()
-        ..dispose();
+    test(
+      'dispose cancels everything, disposes once, and refuses later work',
+      () {
+        final runner =
+            runnerWith()
+              ..dispose()
+              ..dispose();
 
-      expect(executor.cancelAllCount, 1);
-      expect(executor.disposeCount, 1);
-      expect(
-        () => runner.send(fakeRequest()),
-        throwsA(isA<NitroHttpDisposedException>()),
-      );
-      expect(
-        () => runner.configure(const ClientSettings()),
-        throwsA(isA<NitroHttpDisposedException>()),
-      );
-      expect(
-        () => runner.rawCookies(''),
-        throwsA(isA<NitroHttpDisposedException>()),
-      );
-      // cancelAll after disposal is a no-op rather than a failure.
-      runner.cancelAll();
-      expect(executor.cancelAllCount, 1);
-    });
+        expect(executor.cancelAllCount, 1);
+        expect(executor.disposeCount, 1);
+        expect(
+          () => runner.send(fakeRequest()),
+          throwsA(isA<NitroHttpDisposedException>()),
+        );
+        expect(
+          () => runner.configure(const ClientSettings()),
+          throwsA(isA<NitroHttpDisposedException>()),
+        );
+        expect(
+          () => runner.rawCookies(''),
+          throwsA(isA<NitroHttpDisposedException>()),
+        );
+        // cancelAll after disposal is a no-op rather than a failure.
+        runner.cancelAll();
+        expect(executor.cancelAllCount, 1);
+      },
+    );
   });
 
   group('demux subscription shape', () {

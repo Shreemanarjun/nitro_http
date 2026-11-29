@@ -285,7 +285,11 @@ void main() {
           method: HttpMethod.custom,
           customMethod: token,
         );
-        expect(() => request.methodToken, throwsArgumentError, reason: '$token');
+        expect(
+          () => request.methodToken,
+          throwsArgumentError,
+          reason: '$token',
+        );
       }
     });
   });

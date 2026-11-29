@@ -24,10 +24,7 @@ void main() {
         path: '/',
       );
 
-      expect(
-        cookie.toString(),
-        'Cookie(sid=abc; domain=example.test; path=/)',
-      );
+      expect(cookie.toString(), 'Cookie(sid=abc; domain=example.test; path=/)');
     });
 
     test('appends expires only when the cookie is not a session cookie', () {
@@ -96,16 +93,19 @@ void main() {
       expect(errors.single, isA<StateError>());
     });
 
-    test('a listener added after cancellation still fires, and may throw', () async {
-      final token = CancelToken()..cancel();
+    test(
+      'a listener added after cancellation still fires, and may throw',
+      () async {
+        final token = CancelToken()..cancel();
 
-      final errors = <Object>[];
-      await runZonedGuarded(() async {
-        token.addListener(() => throw StateError('late'));
-      }, (error, _) => errors.add(error));
+        final errors = <Object>[];
+        await runZonedGuarded(() async {
+          token.addListener(() => throw StateError('late'));
+        }, (error, _) => errors.add(error));
 
-      expect(errors, hasLength(1));
-    });
+        expect(errors, hasLength(1));
+      },
+    );
   });
 
   group('Ids', () {
@@ -174,10 +174,9 @@ void main() {
     });
 
     test('multipart keeps an explicit boundary', () {
-      final body = HttpBody.multipart(
-        [MultipartItem.text('a', 'b')],
-        boundary: 'XYZ',
-      );
+      final body = HttpBody.multipart([
+        MultipartItem.text('a', 'b'),
+      ], boundary: 'XYZ');
 
       expect((body as HttpMultipartBody).boundary, 'XYZ');
     });

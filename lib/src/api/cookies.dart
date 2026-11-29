@@ -86,12 +86,12 @@ final class Cookie {
     for (var i = 1; i < segments.length; i++) {
       final segment = segments[i];
       final split = segment.indexOf('=');
-      final attribute = (split < 0 ? segment : segment.substring(0, split))
-          .trim()
-          .toLowerCase();
-      final attributeValue = split < 0
-          ? ''
-          : segment.substring(split + 1).trim();
+      final attribute =
+          (split < 0 ? segment : segment.substring(0, split))
+              .trim()
+              .toLowerCase();
+      final attributeValue =
+          split < 0 ? '' : segment.substring(split + 1).trim();
 
       switch (attribute) {
         case 'expires':
@@ -330,8 +330,8 @@ DateTime? _parseCookieDate(String text) {
 
 String _unquote(String value) =>
     value.length >= 2 && value.startsWith('"') && value.endsWith('"')
-    ? value.substring(1, value.length - 1)
-    : value;
+        ? value.substring(1, value.length - 1)
+        : value;
 
 final RegExp _ipv4 = RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}$');
 

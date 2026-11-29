@@ -79,7 +79,8 @@ class NitroHttpCompatClient extends http.BaseClient {
     final HttpBody? body;
     if (contentLength == 0) {
       body = null;
-    } else if (contentLength != null && contentLength <= _kStreamThresholdBytes) {
+    } else if (contentLength != null &&
+        contentLength <= _kStreamThresholdBytes) {
       // Small and known: read it up front so the engine can send a real
       // Content-Length and reuse the connection without chunking.
       final bytes = await _collect(byteStream, contentLength);
@@ -173,9 +174,8 @@ class NitroHttpCompatClient extends http.BaseClient {
         persistentConnection: request.persistentConnection,
         // `''` means the protocol has no reason phrase (HTTP/2, HTTP/3) or the
         // server sent none; `package:http` spells that `null`.
-        reasonPhrase: response.reasonPhrase.isEmpty
-            ? null
-            : response.reasonPhrase,
+        reasonPhrase:
+            response.reasonPhrase.isEmpty ? null : response.reasonPhrase,
       );
     } on NitroHttpException catch (e) {
       // The conformance suite expects transport failures as ClientException.

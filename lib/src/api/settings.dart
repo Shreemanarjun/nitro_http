@@ -1021,10 +1021,12 @@ final class StreamChunkSettings {
   @override
   String toString() => switch (bytes) {
     -1 => 'StreamChunkSettings.immediate()',
-    0 => 'StreamChunkSettings.adaptive(minContentLength: $minContentLength, '
-        'maxHold: $maxHold)',
-    _ => 'StreamChunkSettings.fixed($bytes, '
-        'minContentLength: $minContentLength, maxHold: $maxHold)',
+    0 =>
+      'StreamChunkSettings.adaptive(minContentLength: $minContentLength, '
+          'maxHold: $maxHold)',
+    _ =>
+      'StreamChunkSettings.fixed($bytes, '
+          'minContentLength: $minContentLength, maxHold: $maxHold)',
   };
 }
 
@@ -1402,16 +1404,17 @@ final class ClientSettings {
       'unsupportedSettings: ${unsupportedSettings.name})';
 }
 
-Uri _withoutQuery(Uri uri) => uri.hasQuery
-    ? Uri(
-        scheme: uri.hasScheme ? uri.scheme : null,
-        userInfo: uri.userInfo.isEmpty ? null : uri.userInfo,
-        host: uri.hasAuthority ? uri.host : null,
-        port: uri.hasPort ? uri.port : null,
-        path: uri.path,
-        fragment: uri.hasFragment ? uri.fragment : null,
-      )
-    : uri;
+Uri _withoutQuery(Uri uri) =>
+    uri.hasQuery
+        ? Uri(
+          scheme: uri.hasScheme ? uri.scheme : null,
+          userInfo: uri.userInfo.isEmpty ? null : uri.userInfo,
+          host: uri.hasAuthority ? uri.host : null,
+          port: uri.hasPort ? uri.port : null,
+          path: uri.path,
+          fragment: uri.hasFragment ? uri.fragment : null,
+        )
+        : uri;
 
 bool _listEquals(List<String> a, List<String> b) {
   if (identical(a, b)) return true;

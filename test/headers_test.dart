@@ -13,9 +13,10 @@ void main() {
     });
 
     test('returns the first value when a field repeats', () {
-      final headers = HttpHeaders()
-        ..add('Via', '1.1 alpha')
-        ..add('via', '1.1 beta');
+      final headers =
+          HttpHeaders()
+            ..add('Via', '1.1 alpha')
+            ..add('via', '1.1 beta');
 
       expect(headers['via'], '1.1 alpha');
       expect(headers.getAll('VIA'), <String>['1.1 alpha', '1.1 beta']);
@@ -28,10 +29,11 @@ void main() {
 
   group('mutation', () {
     test('add preserves duplicates, original casing and order', () {
-      final headers = HttpHeaders()
-        ..add('X-A', '1')
-        ..add('X-B', '2')
-        ..add('x-a', '3');
+      final headers =
+          HttpHeaders()
+            ..add('X-A', '1')
+            ..add('X-B', '2')
+            ..add('x-a', '3');
 
       expect(headers.entries, <(String, String)>[
         ('X-A', '1'),
@@ -43,11 +45,12 @@ void main() {
     });
 
     test('set replaces every value but keeps the first position', () {
-      final headers = HttpHeaders()
-        ..add('Accept', 'text/html')
-        ..add('X-Trace', 'abc')
-        ..add('accept', 'application/xml')
-        ..set('ACCEPT', 'application/json');
+      final headers =
+          HttpHeaders()
+            ..add('Accept', 'text/html')
+            ..add('X-Trace', 'abc')
+            ..add('accept', 'application/xml')
+            ..set('ACCEPT', 'application/json');
 
       expect(headers.entries, <(String, String)>[
         ('ACCEPT', 'application/json'),
@@ -57,29 +60,32 @@ void main() {
     });
 
     test('set on an absent field appends it', () {
-      final headers = HttpHeaders()
-        ..add('A', '1')
-        ..set('B', '2');
+      final headers =
+          HttpHeaders()
+            ..add('A', '1')
+            ..set('B', '2');
 
       expect(headers.entries.last, ('B', '2'));
     });
 
     test('remove drops every occurrence and is a no-op when absent', () {
-      final headers = HttpHeaders()
-        ..add('Set-Cookie', 'a=1')
-        ..add('set-cookie', 'b=2')
-        ..add('Date', 'now')
-        ..remove('SET-COOKIE')
-        ..remove('nothing-here');
+      final headers =
+          HttpHeaders()
+            ..add('Set-Cookie', 'a=1')
+            ..add('set-cookie', 'b=2')
+            ..add('Date', 'now')
+            ..remove('SET-COOKIE')
+            ..remove('nothing-here');
 
       expect(headers.entries, <(String, String)>[('Date', 'now')]);
       expect(headers.containsKey('set-cookie'), isFalse);
     });
 
     test('clear empties the collection', () {
-      final headers = HttpHeaders()
-        ..add('A', '1')
-        ..clear();
+      final headers =
+          HttpHeaders()
+            ..add('A', '1')
+            ..clear();
 
       expect(headers.isEmpty, isTrue);
       expect(headers.isNotEmpty, isFalse);
@@ -88,9 +94,10 @@ void main() {
 
     test('addAll keeps the duplicates of both sides', () {
       final a = HttpHeaders()..add('X', '1');
-      final b = HttpHeaders()
-        ..add('x', '2')
-        ..add('Y', '3');
+      final b =
+          HttpHeaders()
+            ..add('x', '2')
+            ..add('Y', '3');
 
       a.addAll(b);
 
@@ -100,10 +107,11 @@ void main() {
   });
 
   test('toMap joins repeated fields with a comma and a space', () {
-    final headers = HttpHeaders()
-      ..add('Via', '1.1 alpha')
-      ..add('via', '1.1 beta')
-      ..add('Date', 'now');
+    final headers =
+        HttpHeaders()
+          ..add('Via', '1.1 alpha')
+          ..add('via', '1.1 beta')
+          ..add('Date', 'now');
 
     expect(headers.toMap(), <String, String>{
       'Via': '1.1 alpha, 1.1 beta',
@@ -123,7 +131,10 @@ void main() {
 
     test('contentLength parses, trims, and yields null when unusable', () {
       expect((HttpHeaders()..add('Content-Length', ' 42 ')).contentLength, 42);
-      expect((HttpHeaders()..add('Content-Length', 'many')).contentLength, isNull);
+      expect(
+        (HttpHeaders()..add('Content-Length', 'many')).contentLength,
+        isNull,
+      );
       expect(HttpHeaders().contentLength, isNull);
     });
 
@@ -133,9 +144,10 @@ void main() {
     });
 
     test('setCookie keeps both values separate', () {
-      final headers = HttpHeaders()
-        ..add('Set-Cookie', 'a=1; Path=/')
-        ..add('set-cookie', 'b=2; Path=/x');
+      final headers =
+          HttpHeaders()
+            ..add('Set-Cookie', 'a=1; Path=/')
+            ..add('set-cookie', 'b=2; Path=/x');
 
       expect(headers.setCookie, <String>['a=1; Path=/', 'b=2; Path=/x']);
     });
@@ -154,12 +166,14 @@ void main() {
 
   group('equality', () {
     test('ignores field order', () {
-      final a = HttpHeaders()
-        ..add('A', '1')
-        ..add('B', '2');
-      final b = HttpHeaders()
-        ..add('b', '2')
-        ..add('a', '1');
+      final a =
+          HttpHeaders()
+            ..add('A', '1')
+            ..add('B', '2');
+      final b =
+          HttpHeaders()
+            ..add('b', '2')
+            ..add('a', '1');
 
       expect(a, b);
       expect(a.hashCode, b.hashCode);
@@ -167,9 +181,10 @@ void main() {
 
     test('respects multiplicity', () {
       final once = HttpHeaders()..add('A', '1');
-      final twice = HttpHeaders()
-        ..add('A', '1')
-        ..add('a', '1');
+      final twice =
+          HttpHeaders()
+            ..add('A', '1')
+            ..add('a', '1');
 
       expect(once, isNot(twice));
       // A hash that xor-ed entries would collide these two; the sum must not.
@@ -177,12 +192,14 @@ void main() {
     });
 
     test('distinguishes different values under the same name', () {
-      final a = HttpHeaders()
-        ..add('A', '1')
-        ..add('A', '2');
-      final b = HttpHeaders()
-        ..add('A', '1')
-        ..add('A', '3');
+      final a =
+          HttpHeaders()
+            ..add('A', '1')
+            ..add('A', '2');
+      final b =
+          HttpHeaders()
+            ..add('A', '1')
+            ..add('A', '3');
 
       expect(a, isNot(b));
     });
@@ -194,12 +211,13 @@ void main() {
   });
 
   test('toString redacts credentials and cookies but nothing else', () {
-    final headers = HttpHeaders()
-      ..add('Authorization', 'Bearer supersecret')
-      ..add('Proxy-Authorization', 'Basic cHJveHk=')
-      ..add('Cookie', 'session=deadbeef')
-      ..add('Set-Cookie', 'session=deadbeef; HttpOnly')
-      ..add('X-Request-Id', 'visible');
+    final headers =
+        HttpHeaders()
+          ..add('Authorization', 'Bearer supersecret')
+          ..add('Proxy-Authorization', 'Basic cHJveHk=')
+          ..add('Cookie', 'session=deadbeef')
+          ..add('Set-Cookie', 'session=deadbeef; HttpOnly')
+          ..add('X-Request-Id', 'visible');
 
     final text = headers.toString();
 
@@ -219,7 +237,10 @@ void main() {
       <(String, String)>[('B', '2'), ('A', '1')],
     );
     expect(
-      HttpHeaders.fromEntries(<(String, String)>[('A', '1'), ('a', '2')]).getAll('A'),
+      HttpHeaders.fromEntries(<(String, String)>[
+        ('A', '1'),
+        ('a', '2'),
+      ]).getAll('A'),
       <String>['1', '2'],
     );
   });

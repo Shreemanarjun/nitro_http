@@ -1,3 +1,8 @@
+## 0.0.10
+
+* Ships [nitro_http 0.0.10](https://pub.dev/packages/nitro_http/changelog):
+  nitro 0.9.3, so the Android library is smaller.
+
 ## 0.0.9
 
 * Ships [nitro_http 0.0.9](https://pub.dev/packages/nitro_http/changelog):

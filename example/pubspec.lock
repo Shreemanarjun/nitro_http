@@ -363,25 +363,25 @@ packages:
     dependency: "direct main"
     description:
       name: nitro
-      sha256: "4bbfd0acc7c07f0d8ddb3b1c2b0ffc03097d61bb7c752d174bcb5b45d14563b5"
+      sha256: "478b7bf78c3a2f6a75a122b7996d85e3f675493d6a18d4f377299015d4da7ddd"
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.2"
+    version: "0.9.3"
   nitro_annotations:
     dependency: transitive
     description:
       name: nitro_annotations
-      sha256: "974cec3e815c20c8334fbc217f23d8d54851c159270b1c8c6f7b809f4067370b"
+      sha256: "13afe25e7af4bebcbc3dfecdb8ff4a6731587b79751a89f4a0b27949532248c3"
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.2"
+    version: "0.9.3"
   nitro_http:
     dependency: "direct main"
     description:
       path: ".."
       relative: true
     source: path
-    version: "0.0.9"
+    version: "0.0.10"
   objective_c:
     dependency: transitive
     description:

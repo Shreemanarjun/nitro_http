@@ -1,3 +1,10 @@
+## 0.0.10
+
+### Changed
+
+* Upgraded to `nitro` 0.9.3. Smaller Android library: libc++'s name demangler
+  and its unused symbols are no longer linked in. No API change.
+
 ## 0.0.9
 
 ### Changed

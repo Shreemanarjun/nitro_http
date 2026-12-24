@@ -86,81 +86,81 @@ TEST(MapCurlError, EveryNamedCodeMapsToItsKind) {
     RawErrorKind kind;
   };
   const Case cases[] = {
-      {CURLE_OK, RAWERRORKIND_NONE},
-      {CURLE_OPERATION_TIMEDOUT, RAWERRORKIND_TIMEOUT_REQUEST},
-      {CURLE_COULDNT_RESOLVE_HOST, RAWERRORKIND_DNS_FAILURE},
-      {CURLE_COULDNT_CONNECT, RAWERRORKIND_CONNECTION_REFUSED},
-      {CURLE_RECV_ERROR, RAWERRORKIND_CONNECTION_RESET},
-      {CURLE_SSL_SHUTDOWN_FAILED, RAWERRORKIND_CONNECTION_RESET},
-      {CURLE_SEND_ERROR, RAWERRORKIND_SEND_FAILURE},
-      {CURLE_SEND_FAIL_REWIND, RAWERRORKIND_SEND_FAILURE},
-      {CURLE_UPLOAD_FAILED, RAWERRORKIND_SEND_FAILURE},
-      {CURLE_HTTP_POST_ERROR, RAWERRORKIND_SEND_FAILURE},
-      {CURLE_PARTIAL_FILE, RAWERRORKIND_RECEIVE_FAILURE},
-      {CURLE_INTERFACE_FAILED, RAWERRORKIND_CONNECTION_FAILED},
-      {CURLE_NO_CONNECTION_AVAILABLE, RAWERRORKIND_CONNECTION_FAILED},
-      {CURLE_SSL_CONNECT_ERROR, RAWERRORKIND_TLS_HANDSHAKE},
-      {CURLE_SSL_CIPHER, RAWERRORKIND_TLS_HANDSHAKE},
-      {CURLE_USE_SSL_FAILED, RAWERRORKIND_TLS_HANDSHAKE},
-      {CURLE_PEER_FAILED_VERIFICATION, RAWERRORKIND_CERTIFICATE_INVALID},
-      {CURLE_SSL_CACERT_BADFILE, RAWERRORKIND_CERTIFICATE_INVALID},
-      {CURLE_SSL_CRL_BADFILE, RAWERRORKIND_CERTIFICATE_INVALID},
-      {CURLE_SSL_ISSUER_ERROR, RAWERRORKIND_CERTIFICATE_INVALID},
-      {CURLE_SSL_INVALIDCERTSTATUS, RAWERRORKIND_CERTIFICATE_INVALID},
-      {CURLE_SSL_PINNEDPUBKEYNOTMATCH, RAWERRORKIND_CERTIFICATE_PIN_MISMATCH},
-      {CURLE_SSL_CERTPROBLEM, RAWERRORKIND_CERTIFICATE_CLIENT_AUTH},
-      {CURLE_TOO_MANY_REDIRECTS, RAWERRORKIND_TOO_MANY_REDIRECTS},
-      {CURLE_UNSUPPORTED_PROTOCOL, RAWERRORKIND_UNSUPPORTED_SCHEME},
-      {CURLE_URL_MALFORMAT, RAWERRORKIND_UNSUPPORTED_SCHEME},
-      {CURLE_HTTP2, RAWERRORKIND_PROTOCOL_ERROR},
-      {CURLE_HTTP2_STREAM, RAWERRORKIND_PROTOCOL_ERROR},
-      {CURLE_WEIRD_SERVER_REPLY, RAWERRORKIND_PROTOCOL_ERROR},
-      {CURLE_GOT_NOTHING, RAWERRORKIND_PROTOCOL_ERROR},
-      {CURLE_HTTP_RETURNED_ERROR, RAWERRORKIND_PROTOCOL_ERROR},
-      {CURLE_RANGE_ERROR, RAWERRORKIND_PROTOCOL_ERROR},
-      {CURLE_BAD_DOWNLOAD_RESUME, RAWERRORKIND_PROTOCOL_ERROR},
-      {CURLE_LOGIN_DENIED, RAWERRORKIND_PROTOCOL_ERROR},
-      {CURLE_REMOTE_ACCESS_DENIED, RAWERRORKIND_PROTOCOL_ERROR},
-      {CURLE_BAD_CONTENT_ENCODING, RAWERRORKIND_DECOMPRESSION_FAILURE},
-      {CURLE_ABORTED_BY_CALLBACK, RAWERRORKIND_CANCELLED},
-      {CURLE_WRITE_ERROR, RAWERRORKIND_IO},
-      {CURLE_READ_ERROR, RAWERRORKIND_IO},
-      {CURLE_FILE_COULDNT_READ_FILE, RAWERRORKIND_IO},
-      {CURLE_FILESIZE_EXCEEDED, RAWERRORKIND_RESPONSE_TOO_LARGE},
-      {CURLE_CHUNK_FAILED, RAWERRORKIND_IO},
-      {CURLE_BAD_FUNCTION_ARGUMENT, RAWERRORKIND_BAD_REQUEST},
-      {CURLE_FAILED_INIT, RAWERRORKIND_ENGINE_ERROR},
-      {CURLE_NOT_BUILT_IN, RAWERRORKIND_ENGINE_ERROR},
-      {CURLE_OUT_OF_MEMORY, RAWERRORKIND_ENGINE_ERROR},
-      {CURLE_FUNCTION_NOT_FOUND, RAWERRORKIND_ENGINE_ERROR},
-      {CURLE_UNKNOWN_OPTION, RAWERRORKIND_ENGINE_ERROR},
-      {CURLE_SETOPT_OPTION_SYNTAX, RAWERRORKIND_ENGINE_ERROR},
-      {CURLE_SSL_ENGINE_NOTFOUND, RAWERRORKIND_ENGINE_ERROR},
-      {CURLE_SSL_ENGINE_SETFAILED, RAWERRORKIND_ENGINE_ERROR},
-      {CURLE_SSL_ENGINE_INITFAILED, RAWERRORKIND_ENGINE_ERROR},
-      {CURLE_AGAIN, RAWERRORKIND_ENGINE_ERROR},
-      {CURLE_RECURSIVE_API_CALL, RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_OK, NITRO_NITRO_HTTP_RAWERRORKIND_NONE},
+      {CURLE_OPERATION_TIMEDOUT, NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_REQUEST},
+      {CURLE_COULDNT_RESOLVE_HOST, NITRO_NITRO_HTTP_RAWERRORKIND_DNS_FAILURE},
+      {CURLE_COULDNT_CONNECT, NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_REFUSED},
+      {CURLE_RECV_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_RESET},
+      {CURLE_SSL_SHUTDOWN_FAILED, NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_RESET},
+      {CURLE_SEND_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_SEND_FAILURE},
+      {CURLE_SEND_FAIL_REWIND, NITRO_NITRO_HTTP_RAWERRORKIND_SEND_FAILURE},
+      {CURLE_UPLOAD_FAILED, NITRO_NITRO_HTTP_RAWERRORKIND_SEND_FAILURE},
+      {CURLE_HTTP_POST_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_SEND_FAILURE},
+      {CURLE_PARTIAL_FILE, NITRO_NITRO_HTTP_RAWERRORKIND_RECEIVE_FAILURE},
+      {CURLE_INTERFACE_FAILED, NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_FAILED},
+      {CURLE_NO_CONNECTION_AVAILABLE, NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_FAILED},
+      {CURLE_SSL_CONNECT_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_TLS_HANDSHAKE},
+      {CURLE_SSL_CIPHER, NITRO_NITRO_HTTP_RAWERRORKIND_TLS_HANDSHAKE},
+      {CURLE_USE_SSL_FAILED, NITRO_NITRO_HTTP_RAWERRORKIND_TLS_HANDSHAKE},
+      {CURLE_PEER_FAILED_VERIFICATION, NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_INVALID},
+      {CURLE_SSL_CACERT_BADFILE, NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_INVALID},
+      {CURLE_SSL_CRL_BADFILE, NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_INVALID},
+      {CURLE_SSL_ISSUER_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_INVALID},
+      {CURLE_SSL_INVALIDCERTSTATUS, NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_INVALID},
+      {CURLE_SSL_PINNEDPUBKEYNOTMATCH, NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_PIN_MISMATCH},
+      {CURLE_SSL_CERTPROBLEM, NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH},
+      {CURLE_TOO_MANY_REDIRECTS, NITRO_NITRO_HTTP_RAWERRORKIND_TOO_MANY_REDIRECTS},
+      {CURLE_UNSUPPORTED_PROTOCOL, NITRO_NITRO_HTTP_RAWERRORKIND_UNSUPPORTED_SCHEME},
+      {CURLE_URL_MALFORMAT, NITRO_NITRO_HTTP_RAWERRORKIND_UNSUPPORTED_SCHEME},
+      {CURLE_HTTP2, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_HTTP2_STREAM, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_WEIRD_SERVER_REPLY, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_GOT_NOTHING, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_HTTP_RETURNED_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_RANGE_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_BAD_DOWNLOAD_RESUME, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_LOGIN_DENIED, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_REMOTE_ACCESS_DENIED, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_BAD_CONTENT_ENCODING, NITRO_NITRO_HTTP_RAWERRORKIND_DECOMPRESSION_FAILURE},
+      {CURLE_ABORTED_BY_CALLBACK, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED},
+      {CURLE_WRITE_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_IO},
+      {CURLE_READ_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_IO},
+      {CURLE_FILE_COULDNT_READ_FILE, NITRO_NITRO_HTTP_RAWERRORKIND_IO},
+      {CURLE_FILESIZE_EXCEEDED, NITRO_NITRO_HTTP_RAWERRORKIND_RESPONSE_TOO_LARGE},
+      {CURLE_CHUNK_FAILED, NITRO_NITRO_HTTP_RAWERRORKIND_IO},
+      {CURLE_BAD_FUNCTION_ARGUMENT, NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST},
+      {CURLE_FAILED_INIT, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_NOT_BUILT_IN, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_OUT_OF_MEMORY, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_FUNCTION_NOT_FOUND, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_UNKNOWN_OPTION, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_SETOPT_OPTION_SYNTAX, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_SSL_ENGINE_NOTFOUND, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_SSL_ENGINE_SETFAILED, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_SSL_ENGINE_INITFAILED, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_AGAIN, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_RECURSIVE_API_CALL, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
 #if LIBCURL_VERSION_NUM >= 0x074d00
-      {CURLE_SSL_CLIENTCERT, RAWERRORKIND_CERTIFICATE_CLIENT_AUTH},
+      {CURLE_SSL_CLIENTCERT, NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH},
 #endif
 #if LIBCURL_VERSION_NUM >= 0x080800
-      {CURLE_ECH_REQUIRED, RAWERRORKIND_TLS_HANDSHAKE},
+      {CURLE_ECH_REQUIRED, NITRO_NITRO_HTTP_RAWERRORKIND_TLS_HANDSHAKE},
 #endif
 #if LIBCURL_VERSION_NUM >= 0x074900
-      {CURLE_PROXY, RAWERRORKIND_PROXY_FAILURE},
+      {CURLE_PROXY, NITRO_NITRO_HTTP_RAWERRORKIND_PROXY_FAILURE},
 #endif
 #if LIBCURL_VERSION_NUM >= 0x074200
-      {CURLE_HTTP3, RAWERRORKIND_PROTOCOL_ERROR},
-      {CURLE_AUTH_ERROR, RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_HTTP3, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_AUTH_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
 #endif
 #if LIBCURL_VERSION_NUM >= 0x074500
-      {CURLE_QUIC_CONNECT_ERROR, RAWERRORKIND_PROTOCOL_ERROR},
+      {CURLE_QUIC_CONNECT_ERROR, NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR},
 #endif
 #if LIBCURL_VERSION_NUM >= 0x080600
-      {CURLE_TOO_LARGE, RAWERRORKIND_BAD_REQUEST},
+      {CURLE_TOO_LARGE, NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST},
 #endif
 #if LIBCURL_VERSION_NUM >= 0x075400
-      {CURLE_UNRECOVERABLE_POLL, RAWERRORKIND_ENGINE_ERROR},
+      {CURLE_UNRECOVERABLE_POLL, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR},
 #endif
   };
 
@@ -176,19 +176,19 @@ TEST(MapCurlError, EveryNamedCodeMapsToItsKind) {
 
 TEST(MapCurlError, ResolveProxyDependsOnWhetherAProxyIsConfigured) {
   EXPECT_EQ(mapCurlError(CURLE_COULDNT_RESOLVE_PROXY, true),
-            RAWERRORKIND_PROXY_FAILURE);
+            NITRO_NITRO_HTTP_RAWERRORKIND_PROXY_FAILURE);
   EXPECT_EQ(mapCurlError(CURLE_COULDNT_RESOLVE_PROXY, false),
-            RAWERRORKIND_DNS_FAILURE);
+            NITRO_NITRO_HTTP_RAWERRORKIND_DNS_FAILURE);
 }
 
 TEST(MapCurlError, UnnamedProtocolsFallThroughToUnknown) {
   // FTP is a protocol this engine never speaks, so its codes must not be
   // silently mapped onto an HTTP-shaped failure.
   EXPECT_EQ(mapCurlError(CURLE_FTP_WEIRD_PASS_REPLY, false),
-            RAWERRORKIND_UNKNOWN);
-  EXPECT_EQ(mapCurlError(CURLE_LDAP_CANNOT_BIND, false), RAWERRORKIND_UNKNOWN);
+            NITRO_NITRO_HTTP_RAWERRORKIND_UNKNOWN);
+  EXPECT_EQ(mapCurlError(CURLE_LDAP_CANNOT_BIND, false), NITRO_NITRO_HTTP_RAWERRORKIND_UNKNOWN);
   // A code from a curl newer than this build.
-  EXPECT_EQ(mapCurlError(9999, false), RAWERRORKIND_UNKNOWN);
+  EXPECT_EQ(mapCurlError(9999, false), NITRO_NITRO_HTTP_RAWERRORKIND_UNKNOWN);
 }
 
 TEST(DescribeCurlError, PrefixesTheClassificationAndKeepsTheCode) {
@@ -464,10 +464,10 @@ TEST(MethodToken, CoversEveryMethod) {
     bool bodyless;
   };
   const Case cases[] = {
-      {RAWMETHOD_GET, "GET", true},        {RAWMETHOD_HEAD, "HEAD", true},
-      {RAWMETHOD_POST, "POST", false},     {RAWMETHOD_PUT, "PUT", false},
-      {RAWMETHOD_DELETE, "DELETE", true},  {RAWMETHOD_PATCH, "PATCH", false},
-      {RAWMETHOD_OPTIONS, "OPTIONS", true},{RAWMETHOD_TRACE, "TRACE", true},
+      {NITRO_NITRO_HTTP_RAWMETHOD_GET, "GET", true},        {NITRO_NITRO_HTTP_RAWMETHOD_HEAD, "HEAD", true},
+      {NITRO_NITRO_HTTP_RAWMETHOD_POST, "POST", false},     {NITRO_NITRO_HTTP_RAWMETHOD_PUT, "PUT", false},
+      {NITRO_NITRO_HTTP_RAWMETHOD_DELETE, "DELETE", true},  {NITRO_NITRO_HTTP_RAWMETHOD_PATCH, "PATCH", false},
+      {NITRO_NITRO_HTTP_RAWMETHOD_OPTIONS, "OPTIONS", true},{NITRO_NITRO_HTTP_RAWMETHOD_TRACE, "TRACE", true},
   };
   for (const Case& c : cases) {
     RawRequest req{};
@@ -479,7 +479,7 @@ TEST(MethodToken, CoversEveryMethod) {
 
 TEST(MethodToken, CustomKeepsCaseAndTrimsWhitespace) {
   RawRequest req{};
-  req.method = RAWMETHOD_CUSTOM;
+  req.method = NITRO_NITRO_HTTP_RAWMETHOD_CUSTOM;
   req.customMethod = "  Report  ";
   EXPECT_EQ(wire::methodToken(req), "Report")
       << "custom tokens are case-sensitive per RFC 9110 §9.1";
@@ -493,7 +493,7 @@ TEST(MethodToken, CustomKeepsCaseAndTrimsWhitespace) {
 
 TEST(MethodToken, EmptyCustomMethodYieldsTheEmptyToken) {
   RawRequest req{};
-  req.method = RAWMETHOD_CUSTOM;
+  req.method = NITRO_NITRO_HTTP_RAWMETHOD_CUSTOM;
   req.customMethod = "   ";
   EXPECT_EQ(wire::methodToken(req), "")
       << "an empty token is the signal the task rejects as badRequest";
@@ -505,19 +505,19 @@ TEST(MethodToken, EmptyCustomMethodYieldsTheEmptyToken) {
 TEST(RecordCodec, RawRequestRoundTripsEveryField) {
   RawRequest src{};
   src.requestId = 0x0123456789abcdefLL;
-  src.method = RAWMETHOD_CUSTOM;
+  src.method = NITRO_NITRO_HTTP_RAWMETHOD_CUSTOM;
   src.customMethod = "PROPFIND";
   src.url = "https://example.com/a/b?q=1&r=2#frag";
   src.headers = {header("Accept", "application/json"),
                  header("X-Empty", ""),
                  header("X-Unicode", "héllo — wörld")};
-  src.bodyKind = RAWBODYKIND_FILE_PATH;
+  src.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_FILE_PATH;
   src.bodyFilePath = "/tmp/nitro/upload.bin";
   src.options.connectTimeoutMs = 1234;
   src.options.requestTimeoutMs = 56789;
   src.options.followRedirects = 1;
   src.options.maxRedirects = 7;
-  src.options.cacheMode = RAWCACHEMODE_ONLY_IF_CACHED;
+  src.options.cacheMode = NITRO_NITRO_HTTP_RAWCACHEMODE_ONLY_IF_CACHED;
   src.options.reportProgress = true;
   src.options.wantTimings = false;
   src.options.uploadContentLength = 987654321;
@@ -545,11 +545,11 @@ TEST(RecordCodec, RawRequestRoundTripsEveryField) {
 TEST(RecordCodec, RawResponseRoundTripsEveryFieldIncludingTheBody) {
   RawResponse src{};
   src.requestId = 42;
-  src.errorKind = RAWERRORKIND_TIMEOUT_IDLE;
+  src.errorKind = NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_IDLE;
   src.errorMessage = "idle for too long";
   src.engineErrorCode = 28;
   src.statusCode = 503;
-  src.version = RAWHTTPVERSION_HTTP2;
+  src.version = NITRO_NITRO_HTTP_RAWHTTPVERSION_HTTP2;
   src.finalUrl = "https://example.com/final";
   src.redirectCount = 3;
   src.headers = {header("Server", "nitro"), header("Set-Cookie", "a=1"),
@@ -585,9 +585,9 @@ TEST(RecordCodec, RawResponseRoundTripsEveryFieldIncludingTheBody) {
 TEST(RecordCodec, RawResponseSurvivesAnEmptyBodyAndNoHeaders) {
   RawResponse src{};
   src.requestId = 1;
-  src.errorKind = RAWERRORKIND_NONE;
+  src.errorKind = NITRO_NITRO_HTTP_RAWERRORKIND_NONE;
   src.statusCode = 204;
-  src.version = RAWHTTPVERSION_HTTP11;
+  src.version = NITRO_NITRO_HTTP_RAWHTTPVERSION_HTTP11;
   src.timings = wire::zeroTimings();
 
   const RawResponse out = roundTrip(src);
@@ -599,11 +599,11 @@ TEST(RecordCodec, RawResponseSurvivesAnEmptyBodyAndNoHeaders) {
 TEST(RecordCodec, RawResponseHeadRoundTripsEveryField) {
   RawResponseHead src{};
   src.requestId = 7;
-  src.errorKind = RAWERRORKIND_NONE;
+  src.errorKind = NITRO_NITRO_HTTP_RAWERRORKIND_NONE;
   src.errorMessage = "";
   src.engineErrorCode = 0;
   src.statusCode = 206;
-  src.version = RAWHTTPVERSION_HTTP3;
+  src.version = NITRO_NITRO_HTTP_RAWHTTPVERSION_HTTP3;
   src.finalUrl = "https://cdn.example.com/big.bin";
   src.redirectCount = 1;
   src.headers = {header("Content-Range", "bytes 0-1023/8192")};
@@ -633,7 +633,7 @@ TEST(RecordCodec, RawResponseHeadRoundTripsEveryField) {
 TEST(RecordCodec, RawEventRoundTripsEveryField) {
   RawEvent src{};
   src.requestId = -1;
-  src.kind = RAWEVENTKIND_UPLOAD_DRAIN;
+  src.kind = NITRO_NITRO_HTTP_RAWEVENTKIND_UPLOAD_DRAIN;
   src.a = 4096;
   src.b = -1;
   src.message = "drain";
@@ -649,7 +649,7 @@ TEST(RecordCodec, RawEventRoundTripsEveryField) {
 TEST(RecordCodec, RawWsHandshakeRoundTripsEveryField) {
   RawWsHandshake src{};
   src.socketId = 99;
-  src.errorKind = RAWERRORKIND_PROTOCOL_ERROR;
+  src.errorKind = NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR;
   src.errorMessage = "bad upgrade";
   src.engineErrorCode = 15;
   src.statusCode = 426;
@@ -687,7 +687,7 @@ TEST(RecordCodec, RawCacheStatsRoundTripsEveryField) {
 
 TEST(RecordCodec, RawClientConfigRoundTripsNestedRecordsAndLists) {
   RawClientConfig src{};
-  src.httpVersion = RAWHTTPVERSIONPREF_HTTP2_ONLY;
+  src.httpVersion = NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_HTTP2_ONLY;
   src.connectTimeoutMs = 1000;
   src.requestTimeoutMs = 2000;
   src.idleTimeoutMs = 3000;
@@ -708,7 +708,7 @@ TEST(RecordCodec, RawClientConfigRoundTripsNestedRecordsAndLists) {
   src.tls.minTlsVersion = 12;
   src.tls.maxTlsVersion = 13;
   src.tls.sniHostname = "sni.example.com";
-  src.proxy.mode = RAWPROXYMODE_SOCKS5_HOSTNAME;
+  src.proxy.mode = NITRO_NITRO_HTTP_RAWPROXYMODE_SOCKS5_HOSTNAME;
   src.proxy.url = "socks5h://127.0.0.1:1080";
   src.proxy.username = "u";
   src.proxy.password = "p";
@@ -764,11 +764,11 @@ TEST(RecordCodec, RawClientConfigRoundTripsNestedRecordsAndLists) {
 // ─── errorResponse / errorResponseHead ───────────────────────────────────────
 
 TEST(ErrorEnvelope, CarriesTheFailureAndNothingElse) {
-  const EngineError err = EngineError::make(RAWERRORKIND_CANCELLED,
+  const EngineError err = EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED,
                                             "cancelled by caller", 42);
   const RawResponse r = wire::errorResponse(11, err);
   EXPECT_EQ(r.requestId, 11);
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_CANCELLED);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
   EXPECT_EQ(r.errorMessage, "cancelled by caller");
   EXPECT_EQ(r.engineErrorCode, 42);
   EXPECT_EQ(r.statusCode, 0);
@@ -779,7 +779,7 @@ TEST(ErrorEnvelope, CarriesTheFailureAndNothingElse) {
 
   const RawResponseHead h = wire::errorResponseHead(11, err);
   EXPECT_EQ(h.requestId, 11);
-  EXPECT_EQ(h.errorKind, RAWERRORKIND_CANCELLED);
+  EXPECT_EQ(h.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
   EXPECT_EQ(h.contentLength, -1)
       << "-1 means the server declared no length; a failed transfer never got "
          "a declaration at all";
@@ -905,13 +905,13 @@ TEST(EncodeCookieList, OffsetsAdvanceByExactlyEachItemsEncodedSize) {
 TEST(ArenaLifetime, DecodedRequestSurvivesTheCallerFreeingItsSourceBuffer) {
   RawRequest src{};
   src.requestId = 5150;
-  src.method = RAWMETHOD_POST;
+  src.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
   src.customMethod = "";
   src.url = "https://arena.example.com/deep/path?with=query";
   src.headers = {header("Authorization", "Bearer a-fairly-long-token-value"),
                  header("Content-Type", "application/json"),
                  header("X-Correlation-Id", "01HQ8Z0000000000000000000")};
-  src.bodyKind = RAWBODYKIND_BYTES;
+  src.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_BYTES;
   src.bodyFilePath = "";
   src.options.connectTimeoutMs = 111;
   src.options.requestTimeoutMs = 222;
@@ -932,7 +932,7 @@ TEST(ArenaLifetime, DecodedRequestSurvivesTheCallerFreeingItsSourceBuffer) {
   ::free(const_cast<uint8_t*>(owned.data));
 
   EXPECT_EQ(decoded.requestId, 5150);
-  EXPECT_EQ(decoded.method, RAWMETHOD_POST);
+  EXPECT_EQ(decoded.method, NITRO_NITRO_HTTP_RAWMETHOD_POST);
   EXPECT_EQ(decoded.url, "https://arena.example.com/deep/path?with=query");
   ASSERT_EQ(decoded.headers.size(), 3u);
   EXPECT_EQ(decoded.headers[0].name, "Authorization");
@@ -941,7 +941,7 @@ TEST(ArenaLifetime, DecodedRequestSurvivesTheCallerFreeingItsSourceBuffer) {
   EXPECT_EQ(decoded.headers[1].value, "application/json");
   EXPECT_EQ(decoded.headers[2].name, "X-Correlation-Id");
   EXPECT_EQ(decoded.headers[2].value, "01HQ8Z0000000000000000000");
-  EXPECT_EQ(decoded.bodyKind, RAWBODYKIND_BYTES);
+  EXPECT_EQ(decoded.bodyKind, NITRO_NITRO_HTTP_RAWBODYKIND_BYTES);
   EXPECT_EQ(decoded.options.connectTimeoutMs, 111);
   EXPECT_EQ(decoded.options.requestTimeoutMs, 222);
   EXPECT_EQ(decoded.options.pinnedSpkiOverride, "sha256/ZZZZ");

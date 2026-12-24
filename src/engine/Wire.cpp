@@ -141,7 +141,7 @@ RawResponse errorResponse(int64_t requestId, const EngineError& err) {
   r.errorMessage = err.message;
   r.engineErrorCode = err.code;
   r.statusCode = 0;
-  r.version = RawHttpVersion::RAWHTTPVERSION_UNKNOWN;
+  r.version = NITRO_NITRO_HTTP_RAWHTTPVERSION_UNKNOWN;
   r.finalUrl.clear();
   r.redirectCount = 0;
   r.headers.clear();
@@ -161,7 +161,7 @@ RawResponseHead errorResponseHead(int64_t requestId, const EngineError& err) {
   r.errorMessage = err.message;
   r.engineErrorCode = err.code;
   r.statusCode = 0;
-  r.version = RawHttpVersion::RAWHTTPVERSION_UNKNOWN;
+  r.version = NITRO_NITRO_HTTP_RAWHTTPVERSION_UNKNOWN;
   r.finalUrl.clear();
   r.redirectCount = 0;
   r.headers.clear();
@@ -179,15 +179,15 @@ RawResponseHead errorResponseHead(int64_t requestId, const EngineError& err) {
 
 std::string methodToken(const RawRequest& req) {
   switch (req.method) {
-    case RawMethod::RAWMETHOD_GET: return "GET";
-    case RawMethod::RAWMETHOD_HEAD: return "HEAD";
-    case RawMethod::RAWMETHOD_POST: return "POST";
-    case RawMethod::RAWMETHOD_PUT: return "PUT";
-    case RawMethod::RAWMETHOD_DELETE: return "DELETE";
-    case RawMethod::RAWMETHOD_PATCH: return "PATCH";
-    case RawMethod::RAWMETHOD_OPTIONS: return "OPTIONS";
-    case RawMethod::RAWMETHOD_TRACE: return "TRACE";
-    case RawMethod::RAWMETHOD_CUSTOM:
+    case NITRO_NITRO_HTTP_RAWMETHOD_GET: return "GET";
+    case NITRO_NITRO_HTTP_RAWMETHOD_HEAD: return "HEAD";
+    case NITRO_NITRO_HTTP_RAWMETHOD_POST: return "POST";
+    case NITRO_NITRO_HTTP_RAWMETHOD_PUT: return "PUT";
+    case NITRO_NITRO_HTTP_RAWMETHOD_DELETE: return "DELETE";
+    case NITRO_NITRO_HTTP_RAWMETHOD_PATCH: return "PATCH";
+    case NITRO_NITRO_HTTP_RAWMETHOD_OPTIONS: return "OPTIONS";
+    case NITRO_NITRO_HTTP_RAWMETHOD_TRACE: return "TRACE";
+    case NITRO_NITRO_HTTP_RAWMETHOD_CUSTOM:
       // Custom method tokens are case-sensitive per RFC 9110 §9.1, so this is
       // the one method that is never upper-cased. An empty token means the
       // caller set `custom` without a name — a `badRequest`, which the task

@@ -109,7 +109,7 @@ void shareUnlock(CURL*, curl_lock_data data, void*) {
 }
 
 EngineError shutdownError() {
-  return EngineError::make(RawErrorKind::RAWERRORKIND_ENGINE_ERROR,
+  return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR,
                            "engine shut down before the request completed");
 }
 
@@ -458,7 +458,7 @@ bool CurlEngine::drainInbox() {
     try {
       if (duplicate) {
         duplicate->completeWithError(
-            EngineError::make(RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+            EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
                               "a request with this id is already in flight"));
         duplicate.reset();
       } else if (admitted != nullptr) {
@@ -696,7 +696,7 @@ void CurlEngine::startTask(RequestTask* task) {
   const CURLMcode added = curl_multi_add_handle(multi_, task->easy());
   if (added != CURLM_OK) {
     task->completeWithError(EngineError::make(
-        RawErrorKind::RAWERRORKIND_ENGINE_ERROR,
+        NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR,
         std::string("curl_multi_add_handle: ") + curl_multi_strerror(added),
         added));
     retire(task);
@@ -997,7 +997,7 @@ bool CurlEngine::uploadWrite(int64_t requestId, size_t commitBytes,
       } else if (Op* queued = findPendingSubmit(inbox_, requestId);
                  queued != nullptr &&
                  queued->pending->req.bodyKind ==
-                     RawBodyKind::RAWBODYKIND_STREAMED) {
+                     NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED) {
         // The submit has not reached the loop thread yet. Make the pipe here
         // and leave it on the pending request; the task adopts it.
         if (!queued->pending->pipe) {

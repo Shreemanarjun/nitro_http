@@ -410,7 +410,7 @@ void WsSession::connect(RawWsConfig cfg, int64_t dartPort) {
     // be answered or its Dart future hangs forever.
     RawWsHandshake hs{};
     hs.socketId = socketId_;
-    hs.errorKind = RawErrorKind::RAWERRORKIND_BAD_REQUEST;
+    hs.errorKind = NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST;
     hs.errorMessage = "wsConnect called twice on the same socket";
     postRecord(dartPort, wire::encodeWsHandshake(hs));
     return;
@@ -428,7 +428,7 @@ void WsSession::connect(RawWsConfig cfg, int64_t dartPort) {
 void WsSession::run(RawWsConfig cfg, int64_t dartPort) {
   RawWsHandshake hs{};
   hs.socketId = socketId_;
-  hs.errorKind = RawErrorKind::RAWERRORKIND_NONE;
+  hs.errorKind = NITRO_NITRO_HTTP_RAWERRORKIND_NONE;
   hs.statusCode = 0;
 
   EngineError err = EngineError::none();
@@ -437,16 +437,16 @@ void WsSession::run(RawWsConfig cfg, int64_t dartPort) {
   std::vector<RawHeader> responseHeaders;
 
   if (stopping_.load()) {
-    err = EngineError::make(RawErrorKind::RAWERRORKIND_ENGINE_ERROR,
+    err = EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR,
                             "WebSocket session was shut down before connecting");
   } else {
     try {
       err = performHandshake(cfg, &statusCode, &negotiatedProtocol,
                              &responseHeaders);
     } catch (const std::exception& e) {
-      err = EngineError::make(RawErrorKind::RAWERRORKIND_ENGINE_ERROR, e.what());
+      err = EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR, e.what());
     } catch (...) {
-      err = EngineError::make(RawErrorKind::RAWERRORKIND_ENGINE_ERROR,
+      err = EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR,
                               "unknown native failure during the WebSocket handshake");
     }
   }
@@ -480,13 +480,13 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
 
   const SplitUrl url = splitUrl(cfg.url);
   if (!url.ok) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_UNSUPPORTED_SCHEME,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_UNSUPPORTED_SCHEME,
                              "not a WebSocket URL: " + cfg.url);
   }
 
   easy_ = curl_easy_init();
   if (!easy_) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_ENGINE_ERROR,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR,
                              "curl_easy_init failed");
   }
 
@@ -519,7 +519,7 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
   curl_socket_t sock = CURL_SOCKET_BAD;
   if (curl_easy_getinfo(easy_, CURLINFO_ACTIVESOCKET, &sock) != CURLE_OK ||
       sock == CURL_SOCKET_BAD) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_CONNECTION_FAILED,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_FAILED,
                              "curl did not expose an active socket");
   }
   sock_ = sock;
@@ -573,7 +573,7 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
   req += "\r\n";
 
   if (!sendRaw(reinterpret_cast<const uint8_t*>(req.data()), req.size())) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_SEND_FAILURE,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_SEND_FAILURE,
                              "failed to write the WebSocket upgrade request");
   }
 
@@ -589,15 +589,15 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
   while (head.size() < 4 ||
          head.compare(head.size() - 4, 4, "\r\n\r\n") != 0) {
     if (stopping_.load()) {
-      return EngineError::make(RawErrorKind::RAWERRORKIND_CANCELLED,
+      return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED,
                                "WebSocket handshake cancelled");
     }
     if (monotonicMs() > deadline) {
-      return EngineError::make(RawErrorKind::RAWERRORKIND_TIMEOUT_CONNECT,
+      return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_CONNECT,
                                "timed out waiting for the WebSocket upgrade response");
     }
     if (head.size() > 64 * 1024) {
-      return EngineError::make(RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR,
+      return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR,
                                "WebSocket upgrade response headers exceed 64 KiB");
     }
 
@@ -608,7 +608,7 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
       const int remainingMs =
           static_cast<int>(std::max(0.0, deadline - monotonicMs()));
       if (waitSocket(sock_, true, false, std::min(remainingMs, kPollSliceMs)) < 0) {
-        return EngineError::make(RawErrorKind::RAWERRORKIND_RECEIVE_FAILURE,
+        return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_RECEIVE_FAILURE,
                                  "socket failed while awaiting the upgrade response");
       }
       continue;
@@ -619,7 +619,7 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
                                rrc);
     }
     if (got == 0) {
-      return EngineError::make(RawErrorKind::RAWERRORKIND_CONNECTION_RESET,
+      return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_RESET,
                                "peer closed the connection during the upgrade");
     }
     head.push_back(byte);
@@ -636,13 +636,13 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
     pos = eol + 2;
   }
   if (lines.empty()) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR,
                              "empty WebSocket upgrade response");
   }
 
   int status = 0;
   if (!parseStatusLine(lines[0], &status)) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR,
                              "malformed status line: " + lines[0]);
   }
   *statusCode = status;
@@ -656,18 +656,18 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
 
   if (status != 101) {
     return EngineError::make(
-        RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR,
+        NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR,
         "server refused the WebSocket upgrade with HTTP " + std::to_string(status));
   }
 
   const RawHeader* upgrade = findHeader(*responseHeaders, "upgrade");
   if (!upgrade || !asciiEqualIgnoreCase(trimAsciiSpace(upgrade->value), "websocket")) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR,
                              "upgrade response is missing 'Upgrade: websocket'");
   }
   const RawHeader* connection = findHeader(*responseHeaders, "connection");
   if (!connection || !listContainsToken(connection->value, "upgrade")) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR,
                              "upgrade response is missing 'Connection: Upgrade'");
   }
 
@@ -678,7 +678,7 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
   const RawHeader* accept = findHeader(*responseHeaders, "sec-websocket-accept");
   if (!accept || trimAsciiSpace(accept->value) != expected) {
     return EngineError::make(
-        RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR,
+        NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR,
         "Sec-WebSocket-Accept mismatch: expected " + expected + ", got " +
             (accept ? trimAsciiSpace(accept->value) : std::string("<absent>")));
   }
@@ -687,7 +687,7 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
   const RawHeader* extensions = findHeader(*responseHeaders, "sec-websocket-extensions");
   if (extensions && !trimAsciiSpace(extensions->value).empty()) {
     return EngineError::make(
-        RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR,
+        NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR,
         "server selected unrequested WebSocket extensions: " + extensions->value);
   }
 
@@ -703,7 +703,7 @@ EngineError WsSession::performHandshake(const RawWsConfig& cfg,
     }
     if (!offered) {
       return EngineError::make(
-          RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR,
+          NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR,
           "server selected the unoffered subprotocol '" + value + "'");
     }
     *negotiatedProtocol = value;
@@ -736,13 +736,13 @@ void WsSession::receiveLoop() {
     send(wsopcode::kClose, payload.data(), payload.size());
     flushOutbox();
     emitTransportError(
-        EngineError::make(RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR, text));
+        EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR, text));
     running = false;
   };
 
   while (running && !stopping_.load()) {
     if (!flushOutbox()) {
-      emitTransportError(EngineError::make(RawErrorKind::RAWERRORKIND_SEND_FAILURE,
+      emitTransportError(EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_SEND_FAILURE,
                                            "WebSocket send failed"));
       break;
     }
@@ -887,7 +887,7 @@ void WsSession::receiveLoop() {
     }
     if (rrc == CURLE_AGAIN) {
       if (waitSocket(sock_, true, pending > 0, kPollSliceMs) < 0) {
-        emitTransportError(EngineError::make(RawErrorKind::RAWERRORKIND_IO,
+        emitTransportError(EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_IO,
                                              "WebSocket socket failed"));
         break;
       }
@@ -913,7 +913,7 @@ void WsSession::receiveLoop() {
         // A clean TCP close with no close frame from either side is an abnormal
         // WebSocket termination; Dart needs to hear about it exactly once.
         emitTransportError(EngineError::make(
-            RawErrorKind::RAWERRORKIND_CONNECTION_RESET,
+            NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_RESET,
             "peer closed the connection without a close frame"));
       }
       break;

@@ -100,7 +100,7 @@ void Blob::release() {
 RawErrorKind mapCurlError(int curlCode, bool proxyInUse) {
   switch (static_cast<CURLcode>(curlCode)) {
     case CURLE_OK:
-      return RawErrorKind::RAWERRORKIND_NONE;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_NONE;
 
     // ── Timeouts ─────────────────────────────────────────────────────────────
     // curl reports one code for every deadline it enforces. Distinguishing a
@@ -108,37 +108,37 @@ RawErrorKind mapCurlError(int curlCode, bool proxyInUse) {
     // only the task holding the handle can read, so it refines this at the call
     // site; the honest default here is the request deadline.
     case CURLE_OPERATION_TIMEDOUT:
-      return RawErrorKind::RAWERRORKIND_TIMEOUT_REQUEST;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_REQUEST;
 
     // ── Name resolution ──────────────────────────────────────────────────────
     case CURLE_COULDNT_RESOLVE_HOST:
-      return RawErrorKind::RAWERRORKIND_DNS_FAILURE;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_DNS_FAILURE;
     case CURLE_COULDNT_RESOLVE_PROXY:
-      return proxyInUse ? RawErrorKind::RAWERRORKIND_PROXY_FAILURE
-                        : RawErrorKind::RAWERRORKIND_DNS_FAILURE;
+      return proxyInUse ? NITRO_NITRO_HTTP_RAWERRORKIND_PROXY_FAILURE
+                        : NITRO_NITRO_HTTP_RAWERRORKIND_DNS_FAILURE;
 
     // ── Connection ───────────────────────────────────────────────────────────
     case CURLE_COULDNT_CONNECT:
-      return RawErrorKind::RAWERRORKIND_CONNECTION_REFUSED;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_REFUSED;
     case CURLE_RECV_ERROR:
     case CURLE_SSL_SHUTDOWN_FAILED:
-      return RawErrorKind::RAWERRORKIND_CONNECTION_RESET;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_RESET;
     case CURLE_SEND_ERROR:
     case CURLE_SEND_FAIL_REWIND:
     case CURLE_UPLOAD_FAILED:
     case CURLE_HTTP_POST_ERROR:
-      return RawErrorKind::RAWERRORKIND_SEND_FAILURE;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_SEND_FAILURE;
     case CURLE_PARTIAL_FILE:
-      return RawErrorKind::RAWERRORKIND_RECEIVE_FAILURE;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_RECEIVE_FAILURE;
     case CURLE_INTERFACE_FAILED:
     case CURLE_NO_CONNECTION_AVAILABLE:
-      return RawErrorKind::RAWERRORKIND_CONNECTION_FAILED;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_FAILED;
 
     // ── TLS ──────────────────────────────────────────────────────────────────
     case CURLE_SSL_CONNECT_ERROR:
     case CURLE_SSL_CIPHER:
     case CURLE_USE_SSL_FAILED:
-      return RawErrorKind::RAWERRORKIND_TLS_HANDSHAKE;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_TLS_HANDSHAKE;
     // CURLE_SSL_CACERT is a deprecated alias of CURLE_PEER_FAILED_VERIFICATION
     // (both 60), so it cannot appear as a second label.
     case CURLE_PEER_FAILED_VERIFICATION:
@@ -146,26 +146,26 @@ RawErrorKind mapCurlError(int curlCode, bool proxyInUse) {
     case CURLE_SSL_CRL_BADFILE:
     case CURLE_SSL_ISSUER_ERROR:
     case CURLE_SSL_INVALIDCERTSTATUS:
-      return RawErrorKind::RAWERRORKIND_CERTIFICATE_INVALID;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_INVALID;
     case CURLE_SSL_PINNEDPUBKEYNOTMATCH:
-      return RawErrorKind::RAWERRORKIND_CERTIFICATE_PIN_MISMATCH;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_PIN_MISMATCH;
     case CURLE_SSL_CERTPROBLEM:
-      return RawErrorKind::RAWERRORKIND_CERTIFICATE_CLIENT_AUTH;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH;
 #if LIBCURL_VERSION_NUM >= 0x074d00  // 7.77.0
     case CURLE_SSL_CLIENTCERT:
-      return RawErrorKind::RAWERRORKIND_CERTIFICATE_CLIENT_AUTH;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH;
 #endif
 #if LIBCURL_VERSION_NUM >= 0x080800  // 8.8.0
     case CURLE_ECH_REQUIRED:
-      return RawErrorKind::RAWERRORKIND_TLS_HANDSHAKE;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_TLS_HANDSHAKE;
 #endif
 
     // ── Redirects and proxies ────────────────────────────────────────────────
     case CURLE_TOO_MANY_REDIRECTS:
-      return RawErrorKind::RAWERRORKIND_TOO_MANY_REDIRECTS;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_TOO_MANY_REDIRECTS;
 #if LIBCURL_VERSION_NUM >= 0x074900  // 7.73.0
     case CURLE_PROXY:
-      return RawErrorKind::RAWERRORKIND_PROXY_FAILURE;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_PROXY_FAILURE;
 #endif
 
     // ── Scheme ───────────────────────────────────────────────────────────────
@@ -174,7 +174,7 @@ RawErrorKind mapCurlError(int curlCode, bool proxyInUse) {
     // is exactly what `unsupportedScheme` tells the user to fix.
     case CURLE_UNSUPPORTED_PROTOCOL:
     case CURLE_URL_MALFORMAT:
-      return RawErrorKind::RAWERRORKIND_UNSUPPORTED_SCHEME;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_UNSUPPORTED_SCHEME;
 
     // ── Protocol framing and server behaviour ────────────────────────────────
     case CURLE_HTTP2:
@@ -186,45 +186,45 @@ RawErrorKind mapCurlError(int curlCode, bool proxyInUse) {
     case CURLE_BAD_DOWNLOAD_RESUME:
     case CURLE_LOGIN_DENIED:
     case CURLE_REMOTE_ACCESS_DENIED:
-      return RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR;
 #if LIBCURL_VERSION_NUM >= 0x074200  // 7.66.0
     case CURLE_HTTP3:
     case CURLE_AUTH_ERROR:
-      return RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR;
 #endif
 #if LIBCURL_VERSION_NUM >= 0x074500  // 7.69.0
     case CURLE_QUIC_CONNECT_ERROR:
-      return RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR;
 #endif
 
     // ── Content coding ───────────────────────────────────────────────────────
     case CURLE_BAD_CONTENT_ENCODING:
-      return RawErrorKind::RAWERRORKIND_DECOMPRESSION_FAILURE;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_DECOMPRESSION_FAILURE;
 
     // ── Cancellation ─────────────────────────────────────────────────────────
     // Our XFERINFOFUNCTION returns non-zero to abort, which surfaces here.
     case CURLE_ABORTED_BY_CALLBACK:
-      return RawErrorKind::RAWERRORKIND_CANCELLED;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED;
 
     // ── Local I/O ────────────────────────────────────────────────────────────
     case CURLE_WRITE_ERROR:
     case CURLE_READ_ERROR:
     case CURLE_FILE_COULDNT_READ_FILE:
     case CURLE_CHUNK_FAILED:
-      return RawErrorKind::RAWERRORKIND_IO;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_IO;
 
     // Only `CURLOPT_MAXFILESIZE_LARGE` produces this, and only when a declared
     // Content-Length is over the ceiling — so it means the same thing as our own
     // running byte check, just earlier.
     case CURLE_FILESIZE_EXCEEDED:
-      return RawErrorKind::RAWERRORKIND_RESPONSE_TOO_LARGE;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_RESPONSE_TOO_LARGE;
 
     // ── Caller-supplied nonsense ─────────────────────────────────────────────
     case CURLE_BAD_FUNCTION_ARGUMENT:
-      return RawErrorKind::RAWERRORKIND_BAD_REQUEST;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST;
 #if LIBCURL_VERSION_NUM >= 0x080600  // 8.6.0
     case CURLE_TOO_LARGE:
-      return RawErrorKind::RAWERRORKIND_BAD_REQUEST;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST;
 #endif
 
     // ── Our own bugs and environment failures ────────────────────────────────
@@ -239,16 +239,16 @@ RawErrorKind mapCurlError(int curlCode, bool proxyInUse) {
     case CURLE_SSL_ENGINE_INITFAILED:
     case CURLE_AGAIN:
     case CURLE_RECURSIVE_API_CALL:
-      return RawErrorKind::RAWERRORKIND_ENGINE_ERROR;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR;
 #if LIBCURL_VERSION_NUM >= 0x075400  // 7.84.0
     case CURLE_UNRECOVERABLE_POLL:
-      return RawErrorKind::RAWERRORKIND_ENGINE_ERROR;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR;
 #endif
 
     // Everything left over belongs to a protocol we never speak (FTP, TFTP,
     // LDAP, SSH, RTSP) or to a curl release newer than this build.
     default:
-      return RawErrorKind::RAWERRORKIND_UNKNOWN;
+      return NITRO_NITRO_HTTP_RAWERRORKIND_UNKNOWN;
   }
 }
 
@@ -256,32 +256,32 @@ namespace common_detail {
 
 const char* kindToken(RawErrorKind kind) {
   switch (kind) {
-    case RawErrorKind::RAWERRORKIND_NONE: return "none";
-    case RawErrorKind::RAWERRORKIND_CANCELLED: return "cancelled";
-    case RawErrorKind::RAWERRORKIND_TIMEOUT_CONNECT: return "timeoutConnect";
-    case RawErrorKind::RAWERRORKIND_TIMEOUT_REQUEST: return "timeoutRequest";
-    case RawErrorKind::RAWERRORKIND_TIMEOUT_IDLE: return "timeoutIdle";
-    case RawErrorKind::RAWERRORKIND_DNS_FAILURE: return "dnsFailure";
-    case RawErrorKind::RAWERRORKIND_CONNECTION_REFUSED: return "connectionRefused";
-    case RawErrorKind::RAWERRORKIND_CONNECTION_RESET: return "connectionReset";
-    case RawErrorKind::RAWERRORKIND_CONNECTION_FAILED: return "connectionFailed";
-    case RawErrorKind::RAWERRORKIND_TLS_HANDSHAKE: return "tlsHandshake";
-    case RawErrorKind::RAWERRORKIND_CERTIFICATE_INVALID: return "certificateInvalid";
-    case RawErrorKind::RAWERRORKIND_CERTIFICATE_PIN_MISMATCH: return "certificatePinMismatch";
-    case RawErrorKind::RAWERRORKIND_CERTIFICATE_CLIENT_AUTH: return "certificateClientAuth";
-    case RawErrorKind::RAWERRORKIND_TOO_MANY_REDIRECTS: return "tooManyRedirects";
-    case RawErrorKind::RAWERRORKIND_PROXY_FAILURE: return "proxyFailure";
-    case RawErrorKind::RAWERRORKIND_PROTOCOL_ERROR: return "protocolError";
-    case RawErrorKind::RAWERRORKIND_UNSUPPORTED_SCHEME: return "unsupportedScheme";
-    case RawErrorKind::RAWERRORKIND_SEND_FAILURE: return "sendFailure";
-    case RawErrorKind::RAWERRORKIND_RECEIVE_FAILURE: return "receiveFailure";
-    case RawErrorKind::RAWERRORKIND_DECOMPRESSION_FAILURE: return "decompressionFailure";
-    case RawErrorKind::RAWERRORKIND_RESPONSE_TOO_LARGE: return "responseTooLarge";
-    case RawErrorKind::RAWERRORKIND_IO: return "io";
-    case RawErrorKind::RAWERRORKIND_CACHE_MISS: return "cacheMiss";
-    case RawErrorKind::RAWERRORKIND_ENGINE_ERROR: return "engineError";
-    case RawErrorKind::RAWERRORKIND_BAD_REQUEST: return "badRequest";
-    case RawErrorKind::RAWERRORKIND_UNKNOWN: return "unknown";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_NONE: return "none";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED: return "cancelled";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_CONNECT: return "timeoutConnect";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_REQUEST: return "timeoutRequest";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_IDLE: return "timeoutIdle";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_DNS_FAILURE: return "dnsFailure";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_REFUSED: return "connectionRefused";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_RESET: return "connectionReset";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_CONNECTION_FAILED: return "connectionFailed";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_TLS_HANDSHAKE: return "tlsHandshake";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_INVALID: return "certificateInvalid";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_PIN_MISMATCH: return "certificatePinMismatch";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH: return "certificateClientAuth";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_TOO_MANY_REDIRECTS: return "tooManyRedirects";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_PROXY_FAILURE: return "proxyFailure";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_PROTOCOL_ERROR: return "protocolError";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_UNSUPPORTED_SCHEME: return "unsupportedScheme";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_SEND_FAILURE: return "sendFailure";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_RECEIVE_FAILURE: return "receiveFailure";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_DECOMPRESSION_FAILURE: return "decompressionFailure";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_RESPONSE_TOO_LARGE: return "responseTooLarge";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_IO: return "io";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_CACHE_MISS: return "cacheMiss";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR: return "engineError";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST: return "badRequest";
+    case NITRO_NITRO_HTTP_RAWERRORKIND_UNKNOWN: return "unknown";
   }
   return "unknown";
 }
@@ -311,7 +311,7 @@ std::string cancelledMessage(const std::string& reason) {
 }
 
 EngineError cancelledError(const std::string& reason) {
-  return EngineError::make(RawErrorKind::RAWERRORKIND_CANCELLED,
+  return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED,
                            cancelledMessage(reason));
 }
 

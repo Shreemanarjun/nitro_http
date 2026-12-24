@@ -363,18 +363,18 @@ packages:
     dependency: "direct main"
     description:
       name: nitro
-      sha256: "478b7bf78c3a2f6a75a122b7996d85e3f675493d6a18d4f377299015d4da7ddd"
+      sha256: "6fb5c8fd16e1d397ac9977d4b7c6cf9f66547c2cfd259bb409a5e132c8c17a47"
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.3"
+    version: "1.0.0"
   nitro_annotations:
     dependency: transitive
     description:
       name: nitro_annotations
-      sha256: "13afe25e7af4bebcbc3dfecdb8ff4a6731587b79751a89f4a0b27949532248c3"
+      sha256: "06c6802683182e75db4de10e05f66a938486e9bab6419b4f0aa79911ee48b5ad"
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.3"
+    version: "1.0.0"
   nitro_http:
     dependency: "direct main"
     description:

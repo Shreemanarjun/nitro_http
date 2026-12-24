@@ -1212,11 +1212,11 @@ CacheHit HttpCache::lookup(const std::string& key, RawCacheMode mode,
     hit.outcome = CacheOutcome::Uncacheable;
     return hit;
   }
-  if (mode == RawCacheMode::RAWCACHEMODE_NO_STORE) {
+  if (mode == NITRO_NITRO_HTTP_RAWCACHEMODE_NO_STORE) {
     hit.outcome = CacheOutcome::Uncacheable;
     return hit;
   }
-  if (mode == RawCacheMode::RAWCACHEMODE_BYPASS) {
+  if (mode == NITRO_NITRO_HTTP_RAWCACHEMODE_BYPASS) {
     // Not counted as a miss: the caller never asked the cache anything.
     hit.outcome = CacheOutcome::Miss;
     return hit;
@@ -1263,7 +1263,7 @@ CacheHit HttpCache::lookup(const std::string& key, RawCacheMode mode,
     return true;
   };
 
-  if (mode == RawCacheMode::RAWCACHEMODE_REFRESH) {
+  if (mode == NITRO_NITRO_HTTP_RAWCACHEMODE_REFRESH) {
     // Force the conditional request even when the entry is still fresh — that
     // is the entire point of the mode.
     hit.outcome = CacheOutcome::Stale;
@@ -1285,7 +1285,7 @@ CacheHit HttpCache::lookup(const std::string& key, RawCacheMode mode,
     // `onlyIfCached` never returns Stale: Stale means "go revalidate", and this
     // mode must not touch the network at all.
     const bool mayRevalidate =
-        mode != RawCacheMode::RAWCACHEMODE_ONLY_IF_CACHED;
+        mode != NITRO_NITRO_HTTP_RAWCACHEMODE_ONLY_IF_CACHED;
     hit.outcome = (hasValidator && mayRevalidate) ? CacheOutcome::Stale
                                                   : CacheOutcome::Miss;
     if (hit.outcome == CacheOutcome::Miss) {

@@ -186,7 +186,7 @@ RawRequestOptions defaultOptions() {
   options.requestTimeoutMs = -1;
   options.followRedirects = -1;
   options.maxRedirects = -1;
-  options.cacheMode = RawCacheMode::RAWCACHEMODE_NORMAL;
+  options.cacheMode = NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL;
   options.reportProgress = false;
   options.wantTimings = true;
   options.uploadContentLength = -1;
@@ -196,7 +196,7 @@ RawRequestOptions defaultOptions() {
 
 RawClientConfig defaultClientConfig() {
   RawClientConfig config{};
-  config.httpVersion = RawHttpVersionPref::RAWHTTPVERSIONPREF_AUTO;
+  config.httpVersion = NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_AUTO;
   config.connectTimeoutMs = 5000;
   config.requestTimeoutMs = 15000;
   config.idleTimeoutMs = 0;
@@ -219,7 +219,7 @@ RawClientConfig defaultClientConfig() {
   config.tls.minTlsVersion = 0;
   config.tls.maxTlsVersion = 0;
 
-  config.proxy.mode = RawProxyMode::RAWPROXYMODE_SYSTEM;
+  config.proxy.mode = NITRO_NITRO_HTTP_RAWPROXYMODE_SYSTEM;
   config.dns.dohUrl = "";
 
   config.cookies.enabled = true;
@@ -236,10 +236,10 @@ RawClientConfig defaultClientConfig() {
 RawRequest getRequest(int64_t requestId, const std::string& url) {
   RawRequest request{};
   request.requestId = requestId;
-  request.method = RawMethod::RAWMETHOD_GET;
+  request.method = NITRO_NITRO_HTTP_RAWMETHOD_GET;
   request.customMethod = "";
   request.url = url;
-  request.bodyKind = RawBodyKind::RAWBODYKIND_NONE;
+  request.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_NONE;
   request.bodyFilePath = "";
   request.options = defaultOptions();
   return request;

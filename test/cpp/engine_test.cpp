@@ -99,7 +99,7 @@ std::vector<CapturedChunk> chunksFor(int64_t requestId) {
 size_t dataChunkCount(int64_t requestId) {
   size_t n = 0;
   for (const CapturedChunk& chunk : chunksFor(requestId)) {
-    if (chunk.kind == RAWCHUNKKIND_DATA) ++n;
+    if (chunk.kind == NITRO_NITRO_HTTP_RAWCHUNKKIND_DATA) ++n;
   }
   return n;
 }
@@ -110,7 +110,7 @@ size_t dataChunkCount(int64_t requestId) {
 bool terminalChunk(int64_t requestId, CapturedChunk* out) {
   size_t found = 0;
   for (const CapturedChunk& chunk : chunksFor(requestId)) {
-    if (chunk.kind == RAWCHUNKKIND_DONE || chunk.kind == RAWCHUNKKIND_ERROR) {
+    if (chunk.kind == NITRO_NITRO_HTTP_RAWCHUNKKIND_DONE || chunk.kind == NITRO_NITRO_HTTP_RAWCHUNKKIND_ERROR) {
       ++found;
       if (out != nullptr) *out = chunk;
     }
@@ -123,7 +123,7 @@ bool terminalChunk(int64_t requestId, CapturedChunk* out) {
 std::vector<uint8_t> concatenatedPayload(int64_t requestId) {
   std::vector<uint8_t> out;
   for (const CapturedChunk& chunk : chunksFor(requestId)) {
-    if (chunk.kind != RAWCHUNKKIND_DATA) continue;
+    if (chunk.kind != NITRO_NITRO_HTTP_RAWCHUNKKIND_DATA) continue;
     out.insert(out.end(), chunk.bytes.begin(), chunk.bytes.end());
   }
   return out;
@@ -212,10 +212,10 @@ TEST_F(EngineTest, BufferedGetReportsEverythingTheCallerNeeds) {
   const RawResponse r = sendBuffered(engine, request(1, "/echo?b=2&a=1"));
 
   EXPECT_EQ(r.requestId, 1);
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(r.engineErrorCode, 0);
   EXPECT_EQ(r.statusCode, 200);
-  EXPECT_EQ(r.version, RAWHTTPVERSION_HTTP11);
+  EXPECT_EQ(r.version, NITRO_NITRO_HTTP_RAWHTTPVERSION_HTTP11);
   // No redirect was followed, so the request URL is the final one.
   EXPECT_TRUE(r.finalUrl.empty());
   EXPECT_EQ(r.redirectCount, 0);
@@ -259,7 +259,7 @@ TEST_F(EngineTest, AQueuedRequestDoesNotWaitForThePollTimeout) {
 
   // Warm the loop so the first request is not paying connection setup.
   ASSERT_EQ(sendBuffered(engine, request(1, "/echo")).errorKind,
-            RAWERRORKIND_NONE);
+            NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
 
   // Let the spin window lapse, so the loop is genuinely in a blocking poll when
   // the next request is queued — the exact state the stall needed.
@@ -271,7 +271,7 @@ TEST_F(EngineTest, AQueuedRequestDoesNotWaitForThePollTimeout) {
                            std::chrono::steady_clock::now() - start)
                            .count();
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(r.statusCode, 200);
   EXPECT_LT(elapsed, 250)
       << "a request queued while the loop was in a blocking poll took " << elapsed
@@ -292,13 +292,13 @@ TEST_F(EngineTest, EasyHandlesAreRecycledRatherThanReallocated) {
   EXPECT_EQ(engine.pooledEasyHandlesForTesting(), 0u);
 
   const RawResponse first = sendBuffered(engine, request(1, "/echo"));
-  ASSERT_EQ(first.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(first.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(engine.pooledEasyHandlesForTesting(), 1u)
       << "a completed transfer must hand its handle back";
 
   for (int64_t id = 2; id <= 20; ++id) {
     const RawResponse r = sendBuffered(engine, request(id, "/echo"));
-    ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << "request " << id;
+    ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << "request " << id;
     ASSERT_EQ(r.statusCode, 200) << "request " << id;
   }
 
@@ -317,13 +317,13 @@ TEST_F(EngineTest, ARecycledHandleCarriesNoStateFromThePreviousRequest) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   PendingRequest post = request(1, "/echo");
-  post.req.method = RAWMETHOD_POST;
-  post.req.bodyKind = RAWBODYKIND_BYTES;
+  post.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  post.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_BYTES;
   post.req.headers = {hdr("X-Leaked", "must-not-persist")};
   const std::string payload = "hi";
   post.body.assign(payload.begin(), payload.end());
   const RawResponse posted = sendBuffered(engine, std::move(post));
-  ASSERT_EQ(posted.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(posted.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   const RawHeader* method = findHeader(posted.headers, "X-Echo-Method");
   ASSERT_NE(method, nullptr);
   EXPECT_EQ(method->value, "POST");
@@ -332,7 +332,7 @@ TEST_F(EngineTest, ARecycledHandleCarriesNoStateFromThePreviousRequest) {
   // `GET /echo` reflects the request headers back inside its JSON body, which is
   // what makes the leak observable.
   const RawResponse got = sendBuffered(engine, request(2, "/echo"));
-  ASSERT_EQ(got.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(got.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
 
   const std::string echoed = bodyOf(got);
   EXPECT_TRUE(contains(echoed, "\"method\":\"GET\""))
@@ -353,9 +353,9 @@ TEST_F(EngineTest, EveryVerbReachesTheServer) {
     bool sendsBody;
   };
   const Case cases[] = {
-      {RAWMETHOD_POST, "POST", true},   {RAWMETHOD_PUT, "PUT", true},
-      {RAWMETHOD_PATCH, "PATCH", true}, {RAWMETHOD_DELETE, "DELETE", false},
-      {RAWMETHOD_OPTIONS, "OPTIONS", false},
+      {NITRO_NITRO_HTTP_RAWMETHOD_POST, "POST", true},   {NITRO_NITRO_HTTP_RAWMETHOD_PUT, "PUT", true},
+      {NITRO_NITRO_HTTP_RAWMETHOD_PATCH, "PATCH", true}, {NITRO_NITRO_HTTP_RAWMETHOD_DELETE, "DELETE", false},
+      {NITRO_NITRO_HTTP_RAWMETHOD_OPTIONS, "OPTIONS", false},
   };
 
   int64_t id = 10;
@@ -365,14 +365,14 @@ TEST_F(EngineTest, EveryVerbReachesTheServer) {
     if (c.sendsBody) {
       const std::string payload = std::string("payload-for-") + c.token;
       pending.body.assign(payload.begin(), payload.end());
-      pending.req.bodyKind = RAWBODYKIND_BYTES;
+      pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_BYTES;
       pending.req.headers = {hdr("Content-Type", "application/x-nitro-test")};
     }
     const RawResponse r = sendBuffered(engine, std::move(pending));
 
-    EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE) << c.token;
+    EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << c.token;
     EXPECT_EQ(r.statusCode, 200) << c.token;
-    if (c.method == RAWMETHOD_OPTIONS) {
+    if (c.method == NITRO_NITRO_HTTP_RAWMETHOD_OPTIONS) {
       EXPECT_EQ(bodyOf(r), "OPTIONS");
     } else {
       const RawHeader* echoed = findHeader(r.headers, "X-Echo-Method");
@@ -391,9 +391,9 @@ TEST_F(EngineTest, EveryVerbReachesTheServer) {
 
   // HEAD shares the GET route and must come back with headers and no body.
   PendingRequest head = request(id, "/echo");
-  head.req.method = RAWMETHOD_HEAD;
+  head.req.method = NITRO_NITRO_HTTP_RAWMETHOD_HEAD;
   const RawResponse r = sendBuffered(engine, std::move(head));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(r.statusCode, 200);
   EXPECT_TRUE(r.body.empty()) << "HEAD must not deliver a body";
   EXPECT_NE(findHeader(r.headers, "Content-Type"), nullptr);
@@ -410,13 +410,13 @@ TEST_F(EngineTest, APostBodyArrivesByteForByte) {
   }
 
   PendingRequest pending = request(1, "/upload");
-  pending.req.method = RAWMETHOD_POST;
-  pending.req.bodyKind = RAWBODYKIND_BYTES;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_BYTES;
   pending.req.headers = {hdr("Content-Type", "application/octet-stream")};
   pending.body.assign(payload.begin(), payload.end());
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(r.statusCode, 200);
   EXPECT_TRUE(contains(bodyOf(r), "\"bytes\":" + std::to_string(payload.size())))
       << bodyOf(r);
@@ -437,7 +437,7 @@ TEST_F(EngineTest, DefaultHeadersAreSentAndARequestHeaderOverridesThem) {
   pending.req.headers = {hdr("X-Overridden", "from-request")};
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   const std::string echoed = bodyOf(r);
 
   EXPECT_TRUE(contains(echoed, "X-Only-Default: from-client")) << echoed;
@@ -464,8 +464,8 @@ TEST_F(EngineTest, NoExpectContinueHeaderIsSentForABodyOverCurlsThreshold) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   PendingRequest pending = request(1, "/headers");
-  pending.req.method = RAWMETHOD_POST;
-  pending.req.bodyKind = RAWBODYKIND_BYTES;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_BYTES;
   // Without this curl labels the body `application/x-www-form-urlencoded`, which
   // the test server caps well below 128 KiB and answers 413.
   pending.req.headers = {hdr("Content-Type", "application/octet-stream")};
@@ -473,7 +473,7 @@ TEST_F(EngineTest, NoExpectContinueHeaderIsSentForABodyOverCurlsThreshold) {
   pending.body.assign(payload.begin(), payload.end());
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   // Pinned: `/headers` used to answer GET only, so this test passed against a
   // 404 body that contained no header names at all and would have kept passing
   // with the suppression removed.
@@ -490,15 +490,15 @@ TEST_F(EngineTest, AnExplicitExpectContinueHeaderIsHonoured) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   PendingRequest pending = request(1, "/headers");
-  pending.req.method = RAWMETHOD_POST;
-  pending.req.bodyKind = RAWBODYKIND_BYTES;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_BYTES;
   pending.req.headers = {hdr("Expect", "100-continue"),
                          hdr("Content-Type", "application/octet-stream")};
   const std::string payload(8 * 1024 * 1024, 'x');
   pending.body.assign(payload.begin(), payload.end());
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   ASSERT_EQ(r.statusCode, 200);
   const std::string echoed = bodyOf(r);
   EXPECT_TRUE(contains(echoed, "Expect: 100-continue")) << echoed;
@@ -512,7 +512,7 @@ TEST_F(EngineTest, ABodylessRequestSendsNoExpectHeaderEither) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   const RawResponse r = sendBuffered(engine, request(1, "/headers"));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   ASSERT_EQ(r.statusCode, 200);
   ASSERT_TRUE(contains(bodyOf(r), "User-Agent")) << bodyOf(r);
   EXPECT_FALSE(contains(bodyOf(r), "Expect")) << bodyOf(r);
@@ -525,13 +525,13 @@ TEST_F(EngineTest, AServerErrorIsASuccessfulTransfer) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   const RawResponse r = sendBuffered(engine, request(1, "/status/500"));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE)
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE)
       << "errorKind describes the TRANSPORT; a 500 arrived intact";
   EXPECT_EQ(r.statusCode, 500);
   EXPECT_EQ(bodyOf(r), "status 500");
 
   const RawResponse notFound = sendBuffered(engine, request(2, "/status/404"));
-  EXPECT_EQ(notFound.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(notFound.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(notFound.statusCode, 404);
 }
 
@@ -542,15 +542,15 @@ TEST_F(EngineTest, APreparationFailureStillPostsExactlyOnce) {
   PendingRequest pending = request(1, "/echo");
   pending.req.url = "";  // rejected before curl is ever touched
   const RawResponse r = sendBuffered(engine, std::move(pending));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_BAD_REQUEST);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST);
   EXPECT_EQ(r.requestId, 1);
   EXPECT_FALSE(r.errorMessage.empty());
 
   PendingRequest custom = request(2, "/echo");
-  custom.req.method = RAWMETHOD_CUSTOM;
+  custom.req.method = NITRO_NITRO_HTTP_RAWMETHOD_CUSTOM;
   custom.req.customMethod = "   ";
   const RawResponse r2 = sendBuffered(engine, std::move(custom));
-  EXPECT_EQ(r2.errorKind, RAWERRORKIND_BAD_REQUEST);
+  EXPECT_EQ(r2.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST);
 }
 
 // ─── Redirects ───────────────────────────────────────────────────────────────
@@ -560,7 +560,7 @@ TEST_F(EngineTest, ARedirectChainIsFollowedAndCounted) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   const RawResponse r = sendBuffered(engine, request(1, "/redirect/3"));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(r.statusCode, 200);
   EXPECT_EQ(r.redirectCount, 3);
   EXPECT_EQ(r.finalUrl, server_.url("/redirect/0"));
@@ -576,7 +576,7 @@ TEST_F(EngineTest, RedirectsDisabledReturnsThe3xxItself) {
   pending.req.options.followRedirects = 0;
   const RawResponse r = sendBuffered(engine, std::move(pending));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(r.statusCode, 302);
   EXPECT_EQ(r.redirectCount, 0);
   const RawHeader* location = findHeader(r.headers, "Location");
@@ -600,7 +600,7 @@ TEST_F(EngineTest, AConnectTimeoutIsClassifiedAsSuch) {
   pending.req.options.requestTimeoutMs = 15000;
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_TIMEOUT_CONNECT)
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_CONNECT)
       << "the connection was never established, so the deadline that fired "
          "was the connect one, not the request one: "
       << r.errorMessage;
@@ -645,7 +645,7 @@ TEST_F(EngineTest, AStalledTlsHandshakeIsAlsoAConnectTimeout) {
   const RawResponse r = sendBuffered(engine, std::move(pending));
   ::close(listener);
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_TIMEOUT_CONNECT)
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_CONNECT)
       << "the TLS handshake never completed, so the connect budget is the one "
          "that ran out: "
       << r.errorMessage;
@@ -661,7 +661,7 @@ TEST_F(EngineTest, ATotalRequestTimeoutIsClassifiedAsSuch) {
   pending.req.options.requestTimeoutMs = 400;
   const RawResponse r = sendBuffered(engine, std::move(pending));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_TIMEOUT_REQUEST) << r.errorMessage;
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_REQUEST) << r.errorMessage;
   EXPECT_EQ(r.statusCode, 0);
 }
 
@@ -682,7 +682,7 @@ TEST_F(EngineTest, AStalledTransferIsAnIdleTimeout) {
   const double startedAt = monotonicMs();
   const RawResponse r = sendBuffered(engine, std::move(pending));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_TIMEOUT_IDLE)
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_IDLE)
       << "the transfer started and then stopped making progress, which is a "
          "different failure from never finishing in time: "
       << r.errorMessage;
@@ -710,7 +710,7 @@ TEST_F(EngineTest, AStallBetweenLargeChunksIsStillAnIdleTimeout) {
   const RawResponse r = sendBuffered(engine, request(1, "/drip/3/16384/3000"));
   const double elapsed = monotonicMs() - startedAt;
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_TIMEOUT_IDLE) << r.errorMessage;
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_IDLE) << r.errorMessage;
   EXPECT_LT(elapsed, 2500.0)
       << "the stall must be caught during the first gap, not after the body "
          "finished: " << elapsed << " ms";
@@ -730,7 +730,7 @@ TEST_F(EngineTest, ASlowButMovingTransferSurvivesTheIdleDeadline) {
   engine.configure(config);
 
   const RawResponse r = sendBuffered(engine, request(1, "/drip/3/4096/200"));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   EXPECT_EQ(r.body.size(), 3u * 4096u);
 }
 
@@ -745,7 +745,7 @@ TEST_F(EngineTest, ARequestBudgetThatExpiresFirstStaysTimeoutRequest) {
   engine.configure(config);
 
   const RawResponse r = sendBuffered(engine, request(1, "/stall/4000"));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_TIMEOUT_REQUEST) << r.errorMessage;
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_REQUEST) << r.errorMessage;
 }
 
 // ─── File upload ─────────────────────────────────────────────────────────────
@@ -762,13 +762,13 @@ TEST_F(EngineTest, AFileBodyIsReadStraightFromDiskByCurl) {
   const fs::path path = writeTempFile("upload.bin", contents);
 
   PendingRequest pending = request(1, "/upload");
-  pending.req.method = RAWMETHOD_POST;
-  pending.req.bodyKind = RAWBODYKIND_FILE_PATH;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_FILE_PATH;
   pending.req.bodyFilePath = path.string();
   // Deliberately no inline body: a match on the hash proves curl read the file.
   const RawResponse r = sendBuffered(engine, std::move(pending));
 
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   EXPECT_EQ(r.statusCode, 200);
   EXPECT_TRUE(contains(bodyOf(r), "\"bytes\":" + std::to_string(contents.size())))
       << bodyOf(r);
@@ -782,12 +782,12 @@ TEST_F(EngineTest, AMissingBodyFileFailsBeforeTheNetwork) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   PendingRequest pending = request(1, "/upload");
-  pending.req.method = RAWMETHOD_POST;
-  pending.req.bodyKind = RAWBODYKIND_FILE_PATH;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_FILE_PATH;
   pending.req.bodyFilePath = (tempRoot_ / "does-not-exist.bin").string();
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_IO) << r.errorMessage;
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_IO) << r.errorMessage;
   EXPECT_EQ(server_.requestCount("/upload"), 0);
 }
 
@@ -812,14 +812,14 @@ TEST_F(EngineTest, StreamedModePostsOneHeadThenChunksThenOneTerminal) {
   const std::vector<RawResponseHead> heads = Captures::instance().heads();
   ASSERT_EQ(heads.size(), 1u) << "exactly one RawResponseHead post";
   EXPECT_EQ(heads[0].requestId, 1);
-  EXPECT_EQ(heads[0].errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(heads[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(heads[0].statusCode, 200);
   EXPECT_EQ(heads[0].contentLength, static_cast<int64_t>(kTotal));
   EXPECT_EQ(heads[0].primaryIp, "127.0.0.1");
 
   CapturedChunk terminal;
   ASSERT_TRUE(terminalChunk(1, &terminal));
-  EXPECT_EQ(terminal.kind, RAWCHUNKKIND_DONE);
+  EXPECT_EQ(terminal.kind, NITRO_NITRO_HTTP_RAWCHUNKKIND_DONE);
   EXPECT_EQ(terminal.aux, 0);
 
   EXPECT_GT(dataChunkCount(1), 1u) << "a 1 MiB body arrives in several writes";
@@ -892,7 +892,7 @@ TEST_F(EngineTest, ALargeStreamedBodyIsCoalescedIntoFewerChunks) {
   // Count only the data chunks; the terminal one carries no body.
   size_t dataChunks = 0;
   for (const auto& c : Captures::instance().chunks()) {
-    if (c.requestId == 1 && c.kind == RAWCHUNKKIND_DATA) ++dataChunks;
+    if (c.requestId == 1 && c.kind == NITRO_NITRO_HTTP_RAWCHUNKKIND_DATA) ++dataChunks;
   }
   // 4 MiB at curl's 16 KiB buffer is ~256 callbacks; at 64 KiB it is ~64.
   const size_t uncoalesced = static_cast<size_t>(kBody) / (16 * 1024);
@@ -919,7 +919,7 @@ TEST_F(EngineTest, ASmallStreamedBodyIsNotHeldBackForCoalescing) {
 
   size_t dataChunks = 0;
   for (const auto& c : Captures::instance().chunks()) {
-    if (c.requestId == 1 && c.kind == RAWCHUNKKIND_DATA) ++dataChunks;
+    if (c.requestId == 1 && c.kind == NITRO_NITRO_HTTP_RAWCHUNKKIND_DATA) ++dataChunks;
   }
   // 64 KiB would be a single chunk if it were coalesced; curl's own buffering
   // gives several. More than one proves the body was not held back.
@@ -967,7 +967,7 @@ TEST_F(EngineTest, ACreditThrottledStreamStillCachesTheBodyByteForByte) {
 
   CapturedChunk terminal;
   ASSERT_TRUE(terminalChunk(1, &terminal));
-  ASSERT_EQ(terminal.kind, RAWCHUNKKIND_DONE);
+  ASSERT_EQ(terminal.kind, NITRO_NITRO_HTTP_RAWCHUNKKIND_DONE);
   EXPECT_GT(granted, 4) << "the window must actually have been refilled";
 
   const std::vector<uint8_t> streamed = concatenatedPayload(1);
@@ -980,10 +980,10 @@ TEST_F(EngineTest, ACreditThrottledStreamStillCachesTheBodyByteForByte) {
   // the entry exists and is what it should be.
   const int before = server_.requestCount(path);
   PendingRequest replay = request(2, path);
-  replay.req.options.cacheMode = RAWCACHEMODE_ONLY_IF_CACHED;
+  replay.req.options.cacheMode = NITRO_NITRO_HTTP_RAWCACHEMODE_ONLY_IF_CACHED;
   const RawResponse cached = sendBuffered(engine, std::move(replay));
 
-  ASSERT_EQ(cached.errorKind, RAWERRORKIND_NONE) << cached.errorMessage;
+  ASSERT_EQ(cached.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << cached.errorMessage;
   EXPECT_TRUE(cached.fromCache);
   EXPECT_EQ(server_.requestCount(path), before)
       << "onlyIfCached must never reach the network";
@@ -1023,7 +1023,7 @@ TEST_F(EngineTest, CreditBackpressureCapsChunksAtTheGrantedWindow) {
   })) << "the stream did not resume after more credit";
 
   ASSERT_TRUE(terminalChunk(1, &terminal));
-  EXPECT_EQ(terminal.kind, RAWCHUNKKIND_DONE);
+  EXPECT_EQ(terminal.kind, NITRO_NITRO_HTTP_RAWCHUNKKIND_DONE);
   const std::vector<uint8_t> payload = concatenatedPayload(1);
   const std::vector<uint8_t> expected = HttpTestServer::chunkedBody(64, 16384);
   EXPECT_EQ(payload, expected);
@@ -1077,7 +1077,7 @@ TEST_F(EngineTest, CancelBeforeSubmitStillCompletesExactlyOnce) {
   const std::vector<RawResponse> all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 1u);
   EXPECT_EQ(all[0].requestId, 1);
-  EXPECT_EQ(all[0].errorKind, RAWERRORKIND_CANCELLED);
+  EXPECT_EQ(all[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
   EXPECT_EQ(server_.requestCount("/slow/2000"), 0)
       << "a pre-cancelled request must never reach the network";
 }
@@ -1093,7 +1093,7 @@ TEST_F(EngineTest, CancelImmediatelyAfterSubmitCompletesExactlyOnce) {
   std::this_thread::sleep_for(std::chrono::milliseconds(200));
   const std::vector<RawResponse> all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 1u) << "exactly one post, whichever side won the race";
-  EXPECT_EQ(all[0].errorKind, RAWERRORKIND_CANCELLED);
+  EXPECT_EQ(all[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
 }
 
 TEST_F(EngineTest, CancelMidTransferCompletesExactlyOnce) {
@@ -1118,7 +1118,7 @@ TEST_F(EngineTest, CancelMidTransferCompletesExactlyOnce) {
   std::this_thread::sleep_for(std::chrono::milliseconds(300));
   const std::vector<RawResponse> all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 1u);
-  EXPECT_EQ(all[0].errorKind, RAWERRORKIND_CANCELLED);
+  EXPECT_EQ(all[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
   EXPECT_TRUE(all[0].body.empty())
       << "a cancelled buffered request delivers no partial body";
 }
@@ -1141,8 +1141,8 @@ TEST_F(EngineTest, CancellingAStreamedTransferEmitsOneTerminalErrorChunk) {
 
   CapturedChunk terminal;
   ASSERT_TRUE(terminalChunk(1, &terminal));
-  EXPECT_EQ(terminal.kind, RAWCHUNKKIND_ERROR);
-  EXPECT_EQ(terminal.aux, static_cast<int64_t>(RAWERRORKIND_CANCELLED));
+  EXPECT_EQ(terminal.kind, NITRO_NITRO_HTTP_RAWCHUNKKIND_ERROR);
+  EXPECT_EQ(terminal.aux, static_cast<int64_t>(NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED));
   EXPECT_EQ(Captures::instance().posts().size(), 1u)
       << "the head is the one and only post a streamed request makes";
 }
@@ -1165,7 +1165,7 @@ TEST_F(EngineTest, CancelAllCompletesEveryInFlightRequestExactlyOnce) {
 
   std::vector<int64_t> ids;
   for (const RawResponse& r : all) {
-    EXPECT_EQ(r.errorKind, RAWERRORKIND_CANCELLED);
+    EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
     ids.push_back(r.requestId);
   }
   std::sort(ids.begin(), ids.end());
@@ -1203,7 +1203,7 @@ TEST_F(EngineTest, ATokenCancelledBeforeSubmitNeverOpensASocket) {
   std::this_thread::sleep_for(std::chrono::milliseconds(200));
   const std::vector<RawResponse> all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 1u);
-  EXPECT_EQ(all[0].errorKind, RAWERRORKIND_CANCELLED);
+  EXPECT_EQ(all[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
   EXPECT_EQ(server_.requestCount("/slow/2000"), 0)
       << "a request bound to an already-cancelled token must never reach the "
          "network";
@@ -1228,7 +1228,7 @@ TEST_F(EngineTest, ATokenCancelledLongBeforeTheSubmitStillRefusesIt) {
   ASSERT_TRUE(Captures::instance().waitForPosts(1));
   const std::vector<RawResponse> all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 1u);
-  EXPECT_EQ(all[0].errorKind, RAWERRORKIND_CANCELLED);
+  EXPECT_EQ(all[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
   EXPECT_EQ(server_.requestCount("/slow/2000"), 0);
 }
 
@@ -1254,7 +1254,7 @@ TEST_F(EngineTest, OneTokenCancelsEveryBoundTransferExactlyOnce) {
 
   std::vector<int64_t> ids;
   for (const RawResponse& r : all) {
-    EXPECT_EQ(r.errorKind, RAWERRORKIND_CANCELLED);
+    EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
     EXPECT_NE(r.errorMessage.find("bulk abort"), std::string::npos);
     ids.push_back(r.requestId);
   }
@@ -1279,7 +1279,7 @@ TEST_F(EngineTest, ATokenCancelLeavesTransfersOnOtherTokensAlone) {
   std::vector<RawResponse> all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 1u) << "the untouched token's transfer was also killed";
   EXPECT_EQ(all[0].requestId, 1);
-  EXPECT_EQ(all[0].errorKind, RAWERRORKIND_CANCELLED);
+  EXPECT_EQ(all[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
 
   // And the survivor is still cancellable on its own terms.
   nitrohttp::CancelRegistry::instance().cancel(7005, "");
@@ -1288,7 +1288,7 @@ TEST_F(EngineTest, ATokenCancelLeavesTransfersOnOtherTokensAlone) {
   all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 2u);
   EXPECT_EQ(all[1].requestId, 2);
-  EXPECT_EQ(all[1].errorKind, RAWERRORKIND_CANCELLED);
+  EXPECT_EQ(all[1].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
 }
 
 TEST_F(EngineTest, ReleasingATokenMidTransferDoesNotStrandTheTransfer) {
@@ -1310,7 +1310,7 @@ TEST_F(EngineTest, ReleasingATokenMidTransferDoesNotStrandTheTransfer) {
   ASSERT_TRUE(Captures::instance().waitForPosts(1));
   const std::vector<RawResponse> all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 1u);
-  EXPECT_EQ(all[0].errorKind, RAWERRORKIND_CANCELLED);
+  EXPECT_EQ(all[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED);
   // The reason came from a NEW state — the released one is unreachable — which
   // is exactly why the transfer must not have been resurrected or double-posted.
   EXPECT_EQ(all[0].requestId, 1);
@@ -1327,7 +1327,7 @@ TEST_F(EngineTest, CancellingATokenNothingIsBoundToIsHarmless) {
 
   // An unrelated request still completes normally afterwards.
   const RawResponse r = sendBuffered(engine, request(1, "/echo"));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(r.statusCode, 200);
 }
 
@@ -1340,7 +1340,7 @@ TEST_F(EngineTest, AnUnboundRequestIgnoresTokenCancellationEntirely) {
 
   // cancelTokenId stays 0, so none of the above may touch it.
   const RawResponse r = sendBuffered(engine, request(1, "/echo"));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(r.statusCode, 200);
 }
 
@@ -1413,7 +1413,7 @@ TEST_F(EngineTest, AResetClearsCancellationStateSoAReusedIdStillTransfers) {
   const RawResponse r =
       sendBuffered(engine, tokenRequest(request(1, "/echo"), 7300));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE)
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE)
       << "a token id reused after a reset must not inherit the old flag: "
       << r.errorMessage;
   EXPECT_EQ(r.statusCode, 200);
@@ -1453,7 +1453,7 @@ TEST_F(EngineTest, ShutdownCompletesEveryInFlightRequestWithEngineError) {
   const std::vector<RawResponse> all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 3u);
   for (const RawResponse& r : all) {
-    EXPECT_EQ(r.errorKind, RAWERRORKIND_ENGINE_ERROR) << r.errorMessage;
+    EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR) << r.errorMessage;
   }
 }
 
@@ -1468,7 +1468,7 @@ TEST_F(EngineTest, SubmittingAfterShutdownStillCompletes) {
   const std::vector<RawResponse> all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 1u);
   EXPECT_EQ(all[0].requestId, 7);
-  EXPECT_EQ(all[0].errorKind, RAWERRORKIND_ENGINE_ERROR);
+  EXPECT_EQ(all[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR);
 }
 
 // ─── Streamed uploads ────────────────────────────────────────────────────────
@@ -1484,8 +1484,8 @@ TEST_F(EngineTest, AStreamedUploadArrivesIntact) {
   }
 
   PendingRequest pending = request(1, "/upload");
-  pending.req.method = RAWMETHOD_POST;
-  pending.req.bodyKind = RAWBODYKIND_STREAMED;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED;
   pending.req.headers = {hdr("Content-Type", "application/octet-stream")};
   engine.submit(std::move(pending));
 
@@ -1499,7 +1499,7 @@ TEST_F(EngineTest, AStreamedUploadArrivesIntact) {
 
   ASSERT_TRUE(Captures::instance().waitForPosts(1));
   const RawResponse r = Captures::instance().responses().back();
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   EXPECT_EQ(r.statusCode, 200);
   EXPECT_TRUE(contains(bodyOf(r), "\"bytes\":" + std::to_string(payload.size())))
       << bodyOf(r);
@@ -1522,20 +1522,20 @@ TEST_F(EngineTest, ABodyLargerThanTheUploadBufferArrivesIntactOnBothPaths) {
   const std::string digest = hexSha256(payload.data(), payload.size());
 
   PendingRequest buffered = request(1, "/upload");
-  buffered.req.method = RAWMETHOD_POST;
-  buffered.req.bodyKind = RAWBODYKIND_BYTES;
+  buffered.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  buffered.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_BYTES;
   // Without this curl labels the body form-urlencoded, which the test server
   // caps at 8 KiB and answers with a 413.
   buffered.req.headers = {hdr("Content-Type", "application/octet-stream")};
   buffered.body.assign(payload.begin(), payload.end());
   const RawResponse a = sendBuffered(engine, std::move(buffered));
-  ASSERT_EQ(a.errorKind, RAWERRORKIND_NONE) << a.errorMessage;
+  ASSERT_EQ(a.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << a.errorMessage;
   EXPECT_EQ(a.statusCode, 200);
   EXPECT_TRUE(contains(bodyOf(a), digest)) << bodyOf(a);
 
   PendingRequest streamed = request(2, "/upload");
-  streamed.req.method = RAWMETHOD_POST;
-  streamed.req.bodyKind = RAWBODYKIND_STREAMED;
+  streamed.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  streamed.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED;
   streamed.req.headers = {hdr("Content-Type", "application/octet-stream")};
   streamed.req.options.uploadContentLength =
       static_cast<int64_t>(payload.size());
@@ -1553,12 +1553,12 @@ TEST_F(EngineTest, ABodyLargerThanTheUploadBufferArrivesIntactOnBothPaths) {
       Captures::instance().posts();
   const RawResponse b = RawResponse::fromNative(NitroCppBuffer{
       posts[before].payload.data(), posts[before].payload.size()});
-  ASSERT_EQ(b.errorKind, RAWERRORKIND_NONE) << b.errorMessage;
+  ASSERT_EQ(b.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << b.errorMessage;
   EXPECT_TRUE(contains(bodyOf(b), digest)) << bodyOf(b);
 
   // A recycled handle must not keep the megabyte buffer for a bodyless GET.
   const RawResponse get = sendBuffered(engine, request(3, "/echo"));
-  EXPECT_EQ(get.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(get.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(get.statusCode, 200);
 }
 
@@ -1615,8 +1615,8 @@ TEST_F(EngineTest, ADirectlyWrittenUploadArrivesIntact) {
     ++id;
     const std::string payload = patterned(shape.total, static_cast<int>(id));
     PendingRequest pending = request(id, "/upload");
-    pending.req.method = RAWMETHOD_POST;
-    pending.req.bodyKind = RAWBODYKIND_STREAMED;
+    pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+    pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED;
     pending.req.headers = {hdr("Content-Type", "application/octet-stream")};
     pending.req.options.uploadContentLength =
         static_cast<int64_t>(payload.size());
@@ -1632,7 +1632,7 @@ TEST_F(EngineTest, ADirectlyWrittenUploadArrivesIntact) {
         Captures::instance().posts();
     const RawResponse r = RawResponse::fromNative(NitroCppBuffer{
         posts[before].payload.data(), posts[before].payload.size()});
-    ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+    ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
     EXPECT_EQ(r.statusCode, 200);
     EXPECT_TRUE(contains(bodyOf(r), hexSha256(payload.data(), payload.size())))
         << "total " << shape.total << " block " << shape.block << ": "
@@ -1662,8 +1662,8 @@ TEST_F(EngineTest, AWriterStoppedAtThePipesDepthIsToldWhenToGoOn) {
     ++id;
     const std::string payload = patterned(shape.total, static_cast<int>(id));
     PendingRequest pending = request(id, "/upload");
-    pending.req.method = RAWMETHOD_POST;
-    pending.req.bodyKind = RAWBODYKIND_STREAMED;
+    pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+    pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED;
     pending.req.headers = {hdr("Content-Type", "application/octet-stream")};
     if (shape.sized) {
       pending.req.options.uploadContentLength =
@@ -1685,7 +1685,7 @@ TEST_F(EngineTest, AWriterStoppedAtThePipesDepthIsToldWhenToGoOn) {
 
     ASSERT_TRUE(waitFor([&] {
       const std::vector<RawEvent> drains =
-          eventsFor(id, RAWEVENTKIND_UPLOAD_DRAIN);
+          eventsFor(id, NITRO_NITRO_HTTP_RAWEVENTKIND_UPLOAD_DRAIN);
       return !drains.empty() && drains.back().a < depth;
     })) << "no drain for a writer stopped at " << depth;
 
@@ -1698,7 +1698,7 @@ TEST_F(EngineTest, AWriterStoppedAtThePipesDepthIsToldWhenToGoOn) {
         Captures::instance().posts();
     const RawResponse r = RawResponse::fromNative(NitroCppBuffer{
         posts[before].payload.data(), posts[before].payload.size()});
-    ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+    ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
     EXPECT_EQ(r.statusCode, 200);
     EXPECT_TRUE(contains(bodyOf(r), hexSha256(payload.data(), payload.size())))
         << "total " << shape.total << ": " << bodyOf(r);
@@ -1721,8 +1721,8 @@ TEST_F(EngineTest, AWriterRacingTheStartOfItsOwnTransferLosesNothing) {
         patterned(200 * 1024 + static_cast<size_t>(id) * 37,
                   static_cast<int>(id));
     PendingRequest pending = request(id, "/upload");
-    pending.req.method = RAWMETHOD_POST;
-    pending.req.bodyKind = RAWBODYKIND_STREAMED;
+    pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+    pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED;
     pending.req.headers = {hdr("Content-Type", "application/octet-stream")};
     pending.req.options.uploadContentLength =
         static_cast<int64_t>(payload.size());
@@ -1739,7 +1739,7 @@ TEST_F(EngineTest, AWriterRacingTheStartOfItsOwnTransferLosesNothing) {
         Captures::instance().posts();
     const RawResponse r = RawResponse::fromNative(NitroCppBuffer{
         posts[before].payload.data(), posts[before].payload.size()});
-    ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+    ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
     EXPECT_TRUE(contains(bodyOf(r), hexSha256(payload.data(), payload.size())))
         << "upload " << id << ": " << bodyOf(r);
     engine.uploadRelease(id);
@@ -1762,7 +1762,7 @@ TEST_F(EngineTest, ReconfiguringWhileRequestsStartIsSafe) {
   });
   for (int64_t id = 1; id <= 60; ++id) {
     const RawResponse r = sendBuffered(engine, request(id, "/echo"));
-    EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+    EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
     EXPECT_EQ(r.statusCode, 200);
   }
   stop.store(true, std::memory_order_release);
@@ -1779,8 +1779,8 @@ TEST_F(EngineTest, ADirectWriterOutlivesATransferThatEndsUnderIt) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   PendingRequest pending = request(1, "/upload");
-  pending.req.method = RAWMETHOD_POST;
-  pending.req.bodyKind = RAWBODYKIND_STREAMED;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED;
   pending.req.headers = {hdr("Content-Type", "application/octet-stream")};
   pending.req.options.uploadContentLength = 64 * 1024 * 1024;
   const size_t before = Captures::instance().posts().size();
@@ -1836,8 +1836,8 @@ TEST_F(EngineTest, BytesFedInTheSameBreathAsSubmitAreNotDropped) {
   }
 
   PendingRequest pending = request(1, "/upload");
-  pending.req.method = RAWMETHOD_POST;
-  pending.req.bodyKind = RAWBODYKIND_STREAMED;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED;
   pending.req.headers = {hdr("Content-Type", "application/octet-stream")};
 
   engine.submit(std::move(pending));
@@ -1848,7 +1848,7 @@ TEST_F(EngineTest, BytesFedInTheSameBreathAsSubmitAreNotDropped) {
 
   ASSERT_TRUE(Captures::instance().waitForPosts(1));
   const RawResponse r = Captures::instance().responses().back();
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   EXPECT_EQ(r.statusCode, 200);
   EXPECT_TRUE(contains(bodyOf(r), "\"bytes\":" + std::to_string(payload.size())))
       << "the server received a different number of bytes: " << bodyOf(r);
@@ -1863,8 +1863,8 @@ TEST_F(EngineTest, AFailedUploadIsAFailureNotATruncatedSuccess) {
   const std::string head(64 * 1024, 'A');
 
   PendingRequest pending = request(1, "/upload");
-  pending.req.method = RAWMETHOD_POST;
-  pending.req.bodyKind = RAWBODYKIND_STREAMED;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED;
   pending.req.options.uploadContentLength = 1024 * 1024;  // promises far more
   pending.req.headers = {hdr("Content-Type", "application/octet-stream")};
   engine.submit(std::move(pending));
@@ -1878,7 +1878,7 @@ TEST_F(EngineTest, AFailedUploadIsAFailureNotATruncatedSuccess) {
   std::this_thread::sleep_for(std::chrono::milliseconds(200));
   const std::vector<RawResponse> all = Captures::instance().responses();
   ASSERT_EQ(all.size(), 1u);
-  EXPECT_EQ(all[0].errorKind, RAWERRORKIND_SEND_FAILURE)
+  EXPECT_EQ(all[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_SEND_FAILURE)
       << "a half-sent body must surface as a failure: "
       << static_cast<int>(all[0].errorKind) << " " << all[0].errorMessage;
   EXPECT_EQ(all[0].errorMessage, "source stream errored");
@@ -1892,10 +1892,10 @@ TEST_F(EngineTest, CookiesAreStoredAndReplayedOnTheSameEngine) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   const RawResponse set = sendBuffered(engine, request(1, "/setcookie"));
-  ASSERT_EQ(set.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(set.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
 
   const RawResponse read = sendBuffered(engine, request(2, "/readcookie"));
-  ASSERT_EQ(read.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(read.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_TRUE(contains(bodyOf(read), "nh_test=abc123"))
       << "the jar did not replay the cookie: '" << bodyOf(read) << "'";
 
@@ -1923,7 +1923,7 @@ TEST_F(EngineTest, SetCookieInjectsACookieThatIsThenSent) {
   engine.setCookie(cookie);
 
   const RawResponse read = sendBuffered(engine, request(1, "/readcookie"));
-  ASSERT_EQ(read.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(read.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_TRUE(contains(bodyOf(read), "injected=yes"))
       << "'" << bodyOf(read) << "'";
 }
@@ -1933,7 +1933,7 @@ TEST_F(EngineTest, ClearCookiesEmptiesTheJar) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   ASSERT_EQ(sendBuffered(engine, request(1, "/setcookie")).errorKind,
-            RAWERRORKIND_NONE);
+            NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   ASSERT_FALSE(engine.cookies().empty());
 
   engine.clearCookies();
@@ -1954,7 +1954,7 @@ TEST_F(EngineTest, AJarPathPersistsCookiesAcrossEngines) {
     CurlEngine first(1);
     first.configure(config);
     ASSERT_EQ(sendBuffered(first, request(1, "/setcookie")).errorKind,
-              RAWERRORKIND_NONE);
+              NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
     first.flushCookies();
     first.shutdown();  // curl writes the jar during cleanup
   }
@@ -2011,13 +2011,13 @@ TEST_F(EngineTest, AFreshCacheHitSkipsTheNetworkEntirely) {
   engine.setCache(cache);
 
   const RawResponse first = sendBuffered(engine, request(1, "/cache/60"));
-  ASSERT_EQ(first.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(first.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(first.statusCode, 200);
   EXPECT_FALSE(first.fromCache);
   EXPECT_EQ(server_.requestCount("/cache/60"), 1);
 
   const RawResponse second = sendBuffered(engine, request(2, "/cache/60"));
-  ASSERT_EQ(second.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(second.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(second.statusCode, 200);
   EXPECT_TRUE(second.fromCache) << "the second read must come off the disk";
   EXPECT_FALSE(second.revalidated);
@@ -2042,11 +2042,11 @@ TEST_F(EngineTest, AStaleEntryIsRevalidatedWithoutRefetchingTheBody) {
 
   // `max-age=0` plus an ETag is exactly the revalidate case.
   const RawResponse first = sendBuffered(engine, request(1, "/cache/0"));
-  ASSERT_EQ(first.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(first.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(server_.requestCount("/cache/0"), 1);
 
   const RawResponse second = sendBuffered(engine, request(2, "/cache/0"));
-  ASSERT_EQ(second.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(second.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(second.statusCode, 200)
       << "the caller sees the stored 200, never the bare 304";
   EXPECT_TRUE(second.fromCache);
@@ -2077,13 +2077,13 @@ TEST_F(EngineTest, EachRequestMovesTheHitMissCountersExactlyOnce) {
   engine.setCache(cache);
 
   ASSERT_EQ(sendBuffered(engine, request(1, "/cache/60")).errorKind,
-            RAWERRORKIND_NONE);  // nothing stored: a real miss
+            NITRO_NITRO_HTTP_RAWERRORKIND_NONE);  // nothing stored: a real miss
   ASSERT_EQ(sendBuffered(engine, request(2, "/cache/60")).errorKind,
-            RAWERRORKIND_NONE);  // fresh: a hit
+            NITRO_NITRO_HTTP_RAWERRORKIND_NONE);  // fresh: a hit
   ASSERT_EQ(sendBuffered(engine, request(3, "/cache/0")).errorKind,
-            RAWERRORKIND_NONE);  // nothing stored: a real miss
+            NITRO_NITRO_HTTP_RAWERRORKIND_NONE);  // nothing stored: a real miss
   const RawResponse revalidated = sendBuffered(engine, request(4, "/cache/0"));
-  ASSERT_EQ(revalidated.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(revalidated.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   ASSERT_TRUE(revalidated.revalidated);  // neither a hit nor a miss
 
   const RawCacheStats stats = cache->stats();
@@ -2111,7 +2111,7 @@ TEST_F(EngineTest, AStreamedRevalidationReplaysTheStoredBodyAsChunks) {
   engine.setCache(cache);
 
   const RawResponse first = sendBuffered(engine, request(1, "/cache/0"));
-  ASSERT_EQ(first.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(first.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   const std::string expected = bodyOf(first);
   ASSERT_FALSE(expected.empty());
   ASSERT_EQ(server_.requestCount("/cache/0"), 1);
@@ -2127,13 +2127,13 @@ TEST_F(EngineTest, AStreamedRevalidationReplaysTheStoredBodyAsChunks) {
   const std::vector<RawResponseHead> heads = Captures::instance().heads();
   ASSERT_EQ(heads.size(), 1u) << "exactly one head, as on any streamed request";
   EXPECT_EQ(heads[0].requestId, 2);
-  EXPECT_EQ(heads[0].errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(heads[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(heads[0].statusCode, 200) << "not the bare 304";
   EXPECT_TRUE(heads[0].fromCache);
 
   CapturedChunk terminal;
   ASSERT_TRUE(terminalChunk(2, &terminal));
-  EXPECT_EQ(terminal.kind, RAWCHUNKKIND_DONE);
+  EXPECT_EQ(terminal.kind, NITRO_NITRO_HTTP_RAWCHUNKKIND_DONE);
 
   const std::vector<uint8_t> replayed = concatenatedPayload(2);
   EXPECT_EQ(std::string(replayed.begin(), replayed.end()), expected)
@@ -2151,10 +2151,10 @@ TEST_F(EngineTest, ProgressEventsAreMonotonicWhenRequested) {
   PendingRequest pending = request(1, "/bytes/1048576");
   pending.req.options.reportProgress = true;
   const RawResponse r = sendBuffered(engine, std::move(pending));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
 
   const std::vector<RawEvent> progress =
-      eventsFor(1, RAWEVENTKIND_DOWNLOAD_PROGRESS);
+      eventsFor(1, NITRO_NITRO_HTTP_RAWEVENTKIND_DOWNLOAD_PROGRESS);
   ASSERT_FALSE(progress.empty())
       << "reportProgress must produce at least the synthesised terminal event";
   for (size_t i = 1; i < progress.size(); ++i) {
@@ -2183,8 +2183,8 @@ TEST_F(EngineTest, UploadProgressEventsAreEmittedAndMonotonic) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   PendingRequest pending = request(1, "/upload");
-  pending.req.method = RAWMETHOD_POST;
-  pending.req.bodyKind = RAWBODYKIND_BYTES;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_POST;
+  pending.req.bodyKind = NITRO_NITRO_HTTP_RAWBODYKIND_BYTES;
   // Explicit, because `CURLOPT_POSTFIELDS` otherwise defaults to
   // `application/x-www-form-urlencoded` and httplib answers 413 for a form body
   // over 8 KiB. Any real caller sends a content type anyway.
@@ -2192,10 +2192,10 @@ TEST_F(EngineTest, UploadProgressEventsAreEmittedAndMonotonic) {
   pending.body.assign(payload.begin(), payload.end());
   pending.req.options.reportProgress = true;
   const RawResponse r = sendBuffered(engine, std::move(pending));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   EXPECT_EQ(r.statusCode, 200);
 
-  const std::vector<RawEvent> sent = eventsFor(1, RAWEVENTKIND_UPLOAD_PROGRESS);
+  const std::vector<RawEvent> sent = eventsFor(1, NITRO_NITRO_HTTP_RAWEVENTKIND_UPLOAD_PROGRESS);
   ASSERT_FALSE(sent.empty())
       << "a request that uploaded a body must report at least one send-progress "
          "event";
@@ -2214,10 +2214,10 @@ TEST_F(EngineTest, NoUploadProgressEventsForABodylessRequest) {
   PendingRequest pending = request(1, "/bytes/1024");
   pending.req.options.reportProgress = true;
   const RawResponse r = sendBuffered(engine, std::move(pending));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   // The terminal synthesis is gated on bytes having actually gone out, so a GET
   // must not fake a 0-byte upload event at somebody's `onSendProgress`.
-  EXPECT_TRUE(eventsFor(1, RAWEVENTKIND_UPLOAD_PROGRESS).empty());
+  EXPECT_TRUE(eventsFor(1, NITRO_NITRO_HTTP_RAWEVENTKIND_UPLOAD_PROGRESS).empty());
 }
 
 TEST_F(EngineTest, NoProgressEventsWhenNotRequested) {
@@ -2225,8 +2225,8 @@ TEST_F(EngineTest, NoProgressEventsWhenNotRequested) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   const RawResponse r = sendBuffered(engine, request(1, "/bytes/262144"));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE);
-  EXPECT_TRUE(eventsFor(1, RAWEVENTKIND_DOWNLOAD_PROGRESS).empty())
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
+  EXPECT_TRUE(eventsFor(1, NITRO_NITRO_HTTP_RAWEVENTKIND_DOWNLOAD_PROGRESS).empty())
       << "progress reporting costs an allocation per event and is opt-in";
 }
 
@@ -2249,7 +2249,7 @@ TEST_F(EngineTest, ADeadPortNeitherCrashesNorLeaks) {
   // The engine is still usable once the port comes back.
   Captures::instance().setPortAlive(true);
   const RawResponse r = sendBuffered(engine, request(2, "/echo"));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(r.requestId, 2);
 }
 
@@ -2284,7 +2284,7 @@ TEST_F(EngineTest, TheRequestAdvertisesExactlyWhatTheEngineCanDecode) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   const RawResponse r = sendBuffered(engine, request(1, "/headers"));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
 
   const std::string echoed = bodyOf(r);
   EXPECT_TRUE(contains(echoed, "Accept-Encoding: " + acceptEncodingHeader()))
@@ -2301,7 +2301,7 @@ TEST_F(EngineTest, GzipIsDecodedAndItsHeadersAreDropped) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   const RawResponse r = sendBuffered(engine, request(1, "/gzip"));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   EXPECT_EQ(r.statusCode, 200);
   EXPECT_EQ(bodyOf(r), HttpTestServer::gzipPlainText())
       << "zlib is linked into every build we ship";
@@ -2322,7 +2322,7 @@ TEST_F(EngineTest, AnUnknownCodingPassesThroughByteForByteWithItsHeaders) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   const RawResponse r = sendBuffered(engine, request(1, "/encoding/upper"));
-  ASSERT_EQ(r.errorKind, RAWERRORKIND_NONE)
+  ASSERT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE)
       << "an unrecognised coding is not a transport failure: " << r.errorMessage
       << " (CURLcode " << r.engineErrorCode << ")";
   EXPECT_EQ(r.statusCode, 200);
@@ -2353,7 +2353,7 @@ TEST_F(EngineTest, AnUnknownCodingIsReportedOnAStreamedHeadToo) {
 
   ASSERT_EQ(Captures::instance().heads().size(), 1u);
   const RawResponseHead head = Captures::instance().heads()[0];
-  EXPECT_EQ(head.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(head.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(head.contentLength,
             static_cast<int64_t>(HttpTestServer::upperPlainText().size()))
       << "the encoded length IS the delivered length when nothing was decoded";
@@ -2369,7 +2369,7 @@ TEST_F(EngineTest, ACorruptGzipBodyIsADecompressionFailure) {
   engine.configure(nitrohttp::test::defaultClientConfig());
 
   const RawResponse r = sendBuffered(engine, request(1, "/badgzip"));
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_DECOMPRESSION_FAILURE)
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_DECOMPRESSION_FAILURE)
       << "body: " << bodyOf(r);
   EXPECT_FALSE(r.errorMessage.empty())
       << "the decoder's own message is the only diagnostic there is";
@@ -2377,7 +2377,7 @@ TEST_F(EngineTest, ACorruptGzipBodyIsADecompressionFailure) {
 
   // The client survives it: a bad body is one request's problem.
   const RawResponse good = sendBuffered(engine, request(2, "/gzip"));
-  EXPECT_EQ(good.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(good.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(bodyOf(good), HttpTestServer::gzipPlainText());
 }
 
@@ -2403,13 +2403,13 @@ TEST_F(EngineTest, AStreamedGzipResponseEmitsDecodedChunks) {
 
   CapturedChunk terminal;
   ASSERT_TRUE(terminalChunk(1, &terminal));
-  EXPECT_EQ(terminal.kind, RAWCHUNKKIND_DONE) << "aux " << terminal.aux;
+  EXPECT_EQ(terminal.kind, NITRO_NITRO_HTTP_RAWCHUNKKIND_DONE) << "aux " << terminal.aux;
 
   const std::vector<uint8_t> payload = concatenatedPayload(1);
   EXPECT_EQ(std::string(payload.begin(), payload.end()),
             HttpTestServer::gzipPlainText());
   for (const CapturedChunk& chunk : chunksFor(1)) {
-    if (chunk.kind == RAWCHUNKKIND_DATA) {
+    if (chunk.kind == NITRO_NITRO_HTTP_RAWCHUNKKIND_DATA) {
       EXPECT_FALSE(chunk.bytes.empty())
           << "an empty chunk would spend a credit for no body byte";
     }
@@ -2433,14 +2433,14 @@ TEST_F(EngineTest, ACachedGzipResponseStoresAndReplaysDecodedBytes) {
   engine.setCache(cache);
 
   const RawResponse live = sendBuffered(engine, request(1, "/cachedgzip/600"));
-  ASSERT_EQ(live.errorKind, RAWERRORKIND_NONE) << live.errorMessage;
+  ASSERT_EQ(live.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << live.errorMessage;
   EXPECT_FALSE(live.fromCache);
   EXPECT_EQ(bodyOf(live), HttpTestServer::gzipPlainText());
   EXPECT_EQ(server_.requestCount("/cachedgzip/600"), 1);
 
   const RawResponse replayed =
       sendBuffered(engine, request(2, "/cachedgzip/600"));
-  ASSERT_EQ(replayed.errorKind, RAWERRORKIND_NONE) << replayed.errorMessage;
+  ASSERT_EQ(replayed.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << replayed.errorMessage;
   EXPECT_TRUE(replayed.fromCache);
   EXPECT_EQ(bodyOf(replayed), HttpTestServer::gzipPlainText())
       << "the entry must hold decoded bytes";
@@ -2460,7 +2460,7 @@ TEST_F(EngineTest, RequestingAnUnsupportedCodingDegradesRatherThanFailing) {
   pending.req.headers = {hdr("Accept-Encoding", "br")};
   const RawResponse r = sendBuffered(engine, std::move(pending));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE)
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE)
       << "brotli availability: " << (hasBrotli() ? "yes" : "no") << " — "
       << r.errorMessage;
   EXPECT_EQ(r.statusCode, 200);
@@ -2469,7 +2469,7 @@ TEST_F(EngineTest, RequestingAnUnsupportedCodingDegradesRatherThanFailing) {
   // Gzip still works on the same engine, so the odd request degraded rather
   // than the client.
   const RawResponse gzip = sendBuffered(engine, request(2, "/gzip"));
-  EXPECT_EQ(gzip.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(gzip.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(bodyOf(gzip), HttpTestServer::gzipPlainText());
 }
 
@@ -2502,7 +2502,7 @@ TEST_F(EngineTest, ADeclaredLengthOverTheCeilingIsRefused) {
 
   const RawResponse r = sendBuffered(engine, request(1, "/bytes/4096"));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_RESPONSE_TOO_LARGE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_RESPONSE_TOO_LARGE);
   EXPECT_TRUE(contains(r.errorMessage, "1024")) << r.errorMessage;
   EXPECT_TRUE(r.body.empty());
 }
@@ -2517,7 +2517,7 @@ TEST_F(EngineTest, ABodyExactlyAtTheCeilingIsAllowed) {
 
   const RawResponse r = sendBuffered(engine, request(1, "/bytes/1024"));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
   EXPECT_EQ(r.body.size(), 1024u);
 }
 
@@ -2530,7 +2530,7 @@ TEST_F(EngineTest, AChunkedBodyOverTheCeilingIsCaughtAsItArrives) {
   // No `Content-Length` to refuse up front.
   const RawResponse r = sendBuffered(engine, request(1, "/chunked/16/512"));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_RESPONSE_TOO_LARGE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_RESPONSE_TOO_LARGE);
 }
 
 TEST_F(EngineTest, TheCeilingCountsDecodedBytesNotWireBytes) {
@@ -2547,7 +2547,7 @@ TEST_F(EngineTest, TheCeilingCountsDecodedBytesNotWireBytes) {
 
   const RawResponse r = sendBuffered(engine, request(1, "/gzip"));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_RESPONSE_TOO_LARGE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_RESPONSE_TOO_LARGE);
   EXPECT_EQ(r.engineErrorCode, 0)
       << "curl refused this on wire bytes; the running count should have";
 }
@@ -2563,7 +2563,7 @@ TEST_F(EngineTest, ARedirectBodyDoesNotCountTowardTheFinalOne) {
 
   const RawResponse r = sendBuffered(engine, request(1, "/redirect/3"));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   EXPECT_EQ(bodyOf(r), "redirect-done");
 }
 
@@ -2577,11 +2577,11 @@ TEST_F(EngineTest, AHeadRequestIsNotRefusedOnADeclaredLength) {
   engine.configure(config);
 
   PendingRequest pending = request(1, "/bytes/4096");
-  pending.req.method = RawMethod::RAWMETHOD_HEAD;
+  pending.req.method = NITRO_NITRO_HTTP_RAWMETHOD_HEAD;
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   EXPECT_EQ(r.statusCode, 200);
 }
 
@@ -2597,7 +2597,7 @@ TEST_F(EngineTest, AResponseFilePathReceivesTheBodyInsteadOfTheCaller) {
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   EXPECT_EQ(r.statusCode, 200);
   // The bytes went to disk, so none of them crossed the bridge.
   EXPECT_TRUE(r.body.empty());
@@ -2637,7 +2637,7 @@ TEST_F(EngineTest, ARedirectHopDoesNotLeaveItsBodyInTheFile) {
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_NONE) << r.errorMessage;
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE) << r.errorMessage;
   ASSERT_TRUE(fs::exists(target));
 
   std::ifstream in(target.string(), std::ios::binary);
@@ -2658,7 +2658,7 @@ TEST_F(EngineTest, AFailedTransferRemovesThePartialFile) {
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_RESPONSE_TOO_LARGE);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_RESPONSE_TOO_LARGE);
   EXPECT_FALSE(fs::exists(target)) << "half a download was left behind";
 }
 
@@ -2678,7 +2678,7 @@ TEST_F(EngineTest, AResponseFilePathIsRefusedOnAStreamedRequest) {
       Captures::instance().posts()[0].payload.data(),
       Captures::instance().posts()[0].payload.size()});
 
-  EXPECT_EQ(head.errorKind, RAWERRORKIND_BAD_REQUEST);
+  EXPECT_EQ(head.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST);
   EXPECT_FALSE(fs::exists(target));
 }
 
@@ -2691,6 +2691,6 @@ TEST_F(EngineTest, AnUnopenableResponseFilePathFailsBeforeTheRequest) {
 
   const RawResponse r = sendBuffered(engine, std::move(pending));
 
-  EXPECT_EQ(r.errorKind, RAWERRORKIND_IO);
+  EXPECT_EQ(r.errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_IO);
   EXPECT_TRUE(contains(r.errorMessage, "response body file")) << r.errorMessage;
 }

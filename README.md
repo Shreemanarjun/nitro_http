@@ -104,7 +104,7 @@ length cannot show it. Where it loses, why, and how to reproduce any of this:
 flutter pub add nitro_http
 ```
 
-Requires Dart `^3.12.2` and Flutter `>=3.3.0`. There is no manual step: the
+Requires Dart `^3.7.0` and Flutter `>=3.29.0`. There is no manual step: the
 native engine is fetched as a checksum-pinned prebuilt the first time you build.
 
 **What the first build does.** On web there is nothing to fetch or compile —
@@ -129,6 +129,28 @@ the dependency release, so later projects and package upgrades reuse it and
 iOS and macOS build through Swift Package Manager, which Flutter uses by
 default. There is no podspec, so an app that turns Swift Package Manager off
 cannot build the plugin.
+
+### DartNative
+
+The package core is pure Dart and runs in DartNative on Android and iOS. Add
+it to the DartNative app `pubspec.yaml`:
+
+```yaml
+dependencies:
+  dartnative: ^1.0.0
+  dartnative_ios: ^1.0.0
+  dartnative_android: ^1.0.0
+  nitro: ^1.0.0
+  nitro_http: ^0.0.10
+```
+
+Run `dn pub get`. `nitro_http` ships no Flutter plugin class: the C++ engine is
+the implementation on both platforms, and DartNative's generated native build
+compiles it through Swift Package Manager on iOS and CMake on Android. Import
+`package:nitro_http/nitro_http.dart` (or the wrapper package
+`nitro_http_dartnative`) and use the same API. DartNative targets only Android
+and iOS for this package; the macOS, Windows, Linux and web notes below apply
+to Flutter and plain Dart apps.
 
 ### macOS: the one required step
 

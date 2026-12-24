@@ -409,7 +409,7 @@ TEST_F(CacheFixture, StoreThenLookupReturnsBothTheBodyAndItsPath) {
                           hdr("Content-Type", "text/plain")},
             body);
 
-  const CacheHit hit = cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {});
+  const CacheHit hit = cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {});
   ASSERT_EQ(hit.outcome, CacheOutcome::Fresh);
   EXPECT_EQ(hit.statusCode, 200);
   EXPECT_EQ(bodyString(hit), body);
@@ -429,14 +429,14 @@ TEST_F(CacheFixture, ALookupForAnUnknownKeyIsAMiss) {
   auto cache = openCache();
   ASSERT_NE(cache, nullptr);
   const CacheHit hit = cache->lookup(cache->keyFor("GET", "http://a/b", {}),
-                                     RAWCACHEMODE_NORMAL, "GET", {});
+                                     NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {});
   EXPECT_EQ(hit.outcome, CacheOutcome::Miss);
   EXPECT_TRUE(hit.body.empty());
   EXPECT_EQ(cache->stats().missCount, 1);
 
   // A peek (`countMisses = false`) leaves the miss for the real request.
   const CacheHit peek =
-      cache->lookup(cache->keyFor("GET", "http://a/b", {}), RAWCACHEMODE_NORMAL,
+      cache->lookup(cache->keyFor("GET", "http://a/b", {}), NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL,
                     "GET", {}, /*afterRevalidation=*/false,
                     /*countMisses=*/false);
   EXPECT_EQ(peek.outcome, CacheOutcome::Miss);
@@ -452,20 +452,20 @@ TEST_F(CacheFixture, EveryCacheModeBehavesAsSpecified) {
       *cache, url,
       {hdr("Cache-Control", "max-age=600"), hdr("ETag", "\"v1\"")}, "fresh");
 
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {}).outcome,
             CacheOutcome::Fresh);
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_NO_STORE, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NO_STORE, "GET", {}).outcome,
             CacheOutcome::Uncacheable);
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_BYPASS, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_BYPASS, "GET", {}).outcome,
             CacheOutcome::Miss);
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_ONLY_IF_CACHED, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_ONLY_IF_CACHED, "GET", {}).outcome,
             CacheOutcome::Fresh);
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_REFRESH, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_REFRESH, "GET", {}).outcome,
             CacheOutcome::Stale)
       << "refresh forces the conditional request even on a fresh entry";
 
   // A non-cacheable method is uncacheable regardless of mode.
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_NORMAL, "POST", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "POST", {}).outcome,
             CacheOutcome::Uncacheable);
 }
 
@@ -479,10 +479,10 @@ TEST_F(CacheFixture, OnlyIfCachedNeverReturnsStale) {
             {hdr("Cache-Control", "max-age=0"), hdr("ETag", "\"v1\"")},
             "stale body");
 
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {}).outcome,
             CacheOutcome::Stale)
       << "a validator plus a zero lifetime is exactly the revalidate case";
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_ONLY_IF_CACHED, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_ONLY_IF_CACHED, "GET", {}).outcome,
             CacheOutcome::Miss)
       << "Stale means 'go to the network', which this mode must never do";
 }
@@ -492,7 +492,7 @@ TEST_F(CacheFixture, AStaleEntryWithNoValidatorIsAMissNotAStale) {
   ASSERT_NE(cache, nullptr);
   const std::string key = store(*cache, "http://example.com/novalidator",
                                 {hdr("Cache-Control", "max-age=0")}, "body");
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {}).outcome,
             CacheOutcome::Miss)
       << "there is nothing to revalidate with";
 }
@@ -511,7 +511,7 @@ TEST_F(CacheFixture, AStaleLookupSkipsTheBodyReadUnlessAskedForIt) {
   // would throw the body away. Reading it off disk there is pure waste, so the
   // default must not.
   const CacheHit lazy =
-      cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {},
+      cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {},
                     /*loadBodyOnStale=*/false);
   ASSERT_EQ(lazy.outcome, CacheOutcome::Stale);
   EXPECT_TRUE(lazy.body.empty());
@@ -522,7 +522,7 @@ TEST_F(CacheFixture, AStaleLookupSkipsTheBodyReadUnlessAskedForIt) {
 
   // The post-304 path is the one caller that DOES intend to serve it.
   const CacheHit eager =
-      cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {},
+      cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {},
                     /*loadBodyOnStale=*/true);
   ASSERT_EQ(eager.outcome, CacheOutcome::Stale);
   EXPECT_EQ(bodyString(eager), body);
@@ -537,11 +537,11 @@ TEST_F(CacheFixture, AStaleLookupSkipsTheBodyReadUnlessAskedForIt) {
                                       hdr("ETag", "\"v2\"")},
                                      "fresh body");
   const CacheHit forced =
-      cache->lookup(freshKey, RAWCACHEMODE_REFRESH, "GET", {},
+      cache->lookup(freshKey, NITRO_NITRO_HTTP_RAWCACHEMODE_REFRESH, "GET", {},
                     /*loadBodyOnStale=*/true);
   ASSERT_EQ(forced.outcome, CacheOutcome::Stale);
   EXPECT_EQ(bodyString(forced), "fresh body");
-  EXPECT_TRUE(cache->lookup(freshKey, RAWCACHEMODE_REFRESH, "GET", {})
+  EXPECT_TRUE(cache->lookup(freshKey, NITRO_NITRO_HTTP_RAWCACHEMODE_REFRESH, "GET", {})
                   .body.empty());
 }
 
@@ -555,7 +555,7 @@ TEST_F(CacheFixture, AStaleEntryWhoseBodyVanishedDegradesToAMiss) {
             "doomed");
 
   const CacheHit located =
-      cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {},
+      cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {},
                     /*loadBodyOnStale=*/true);
   ASSERT_EQ(located.outcome, CacheOutcome::Stale);
   ASSERT_FALSE(located.bodyPath.empty());
@@ -564,7 +564,7 @@ TEST_F(CacheFixture, AStaleEntryWhoseBodyVanishedDegradesToAMiss) {
   fs::remove(located.bodyPath, ec);
   ASSERT_FALSE(ec);
 
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {},
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {},
                           /*loadBodyOnStale=*/true)
                 .outcome,
             CacheOutcome::Miss)
@@ -584,7 +584,7 @@ TEST_F(CacheFixture, RefreshMetadataTurnsStaleBackIntoFreshAndMergesHeaders) {
              hdr("Content-Length", "11"), hdr("Content-Type", "text/plain")},
             "body bytes");
 
-  const CacheHit stale = cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {});
+  const CacheHit stale = cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {});
   ASSERT_EQ(stale.outcome, CacheOutcome::Stale);
   EXPECT_EQ(stale.etag, "\"v1\"");
 
@@ -593,7 +593,7 @@ TEST_F(CacheFixture, RefreshMetadataTurnsStaleBackIntoFreshAndMergesHeaders) {
             hdr("Content-Length", "999"), hdr("Content-Encoding", "gzip"),
             hdr("Date", HttpCache::formatHttpDate(wallClockMs()))});
 
-  const CacheHit fresh = cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {});
+  const CacheHit fresh = cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {});
   ASSERT_EQ(fresh.outcome, CacheOutcome::Fresh);
   EXPECT_EQ(bodyString(fresh), "body bytes") << "the body was never re-fetched";
   EXPECT_EQ(fresh.etag, "\"v2\"");
@@ -642,18 +642,18 @@ TEST_F(CacheFixture, TwoVaryVariantsShareABaseKeyAndAreServedSeparately) {
   EXPECT_NE(gzipKey, brKey) << "the Vary header must extend the key";
 
   const CacheHit gzipHit =
-      cache->lookup(gzipKey, RAWCACHEMODE_NORMAL, "GET", gzipReq);
+      cache->lookup(gzipKey, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", gzipReq);
   ASSERT_EQ(gzipHit.outcome, CacheOutcome::Fresh);
   EXPECT_EQ(bodyString(gzipHit), "gzip-body");
 
-  const CacheHit brHit = cache->lookup(brKey, RAWCACHEMODE_NORMAL, "GET", brReq);
+  const CacheHit brHit = cache->lookup(brKey, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", brReq);
   ASSERT_EQ(brHit.outcome, CacheOutcome::Fresh);
   EXPECT_EQ(bodyString(brHit), "br-body");
 
   // A third variant nobody stored is a miss, not somebody else's body.
   const std::vector<RawHeader> zstdReq = {hdr("Accept-Encoding", "zstd")};
   EXPECT_EQ(cache->lookup(cache->keyFor("GET", url, zstdReq),
-                          RAWCACHEMODE_NORMAL, "GET", zstdReq)
+                          NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", zstdReq)
                 .outcome,
             CacheOutcome::Miss);
 
@@ -679,7 +679,7 @@ TEST_F(CacheFixture, MaxEntryBytesMakesTheWriterSelfDiscard) {
   writer->commit();  // no-op on a discarded writer
   writer.reset();
 
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {}).outcome,
             CacheOutcome::Miss);
   EXPECT_EQ(cache->stats().entryCount, 0);
   EXPECT_EQ(countFilesWithExtension(".tmp"), 0u);
@@ -700,7 +700,7 @@ TEST_F(CacheFixture, ADroppedWriterLeavesNoEntryAndNoTempFile) {
     // Destroyed without commit — a cancelled transfer.
   }
   EXPECT_EQ(countFilesWithExtension(".tmp"), 0u);
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {}).outcome,
             CacheOutcome::Miss);
   EXPECT_EQ(cache->stats().entryCount, 0);
 }
@@ -721,7 +721,7 @@ TEST_F(CacheFixture, AnExplicitDiscardLeavesNoEntryAndNoTempFile) {
   writer.reset();
 
   EXPECT_EQ(countFilesWithExtension(".tmp"), 0u);
-  EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {}).outcome,
             CacheOutcome::Miss);
 }
 
@@ -768,12 +768,12 @@ TEST_F(CacheFixture, LruEvictionKeepsTheCacheUnderMaxSizeBytes) {
   EXPECT_GE(stats.evictionCount, 2);
 
   // The two oldest went; the three newest are still servable.
-  EXPECT_EQ(cache->lookup(keys[0], RAWCACHEMODE_NORMAL, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(keys[0], NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {}).outcome,
             CacheOutcome::Miss);
-  EXPECT_EQ(cache->lookup(keys[1], RAWCACHEMODE_NORMAL, "GET", {}).outcome,
+  EXPECT_EQ(cache->lookup(keys[1], NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {}).outcome,
             CacheOutcome::Miss);
   for (size_t i = 2; i < keys.size(); ++i) {
-    EXPECT_EQ(cache->lookup(keys[i], RAWCACHEMODE_NORMAL, "GET", {}).outcome,
+    EXPECT_EQ(cache->lookup(keys[i], NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {}).outcome,
               CacheOutcome::Fresh)
         << "key index " << i;
   }
@@ -795,7 +795,7 @@ TEST_F(CacheFixture, ClearEmptiesTheCacheAndItsFiles) {
   EXPECT_EQ(stats.entryCount, 0);
   EXPECT_EQ(stats.sizeBytes, 0);
   for (const std::string& key : keys) {
-    EXPECT_EQ(cache->lookup(key, RAWCACHEMODE_NORMAL, "GET", {}).outcome,
+    EXPECT_EQ(cache->lookup(key, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {}).outcome,
               CacheOutcome::Miss);
   }
   EXPECT_EQ(countFilesWithExtension(".b"), 0u);
@@ -826,7 +826,7 @@ TEST_F(CacheFixture, EntriesAndTheVaryMapSurviveCloseAndReopen) {
   ASSERT_NE(reopened, nullptr);
 
   const CacheHit plain =
-      reopened->lookup(plainKey, RAWCACHEMODE_NORMAL, "GET", {});
+      reopened->lookup(plainKey, NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", {});
   ASSERT_EQ(plain.outcome, CacheOutcome::Fresh);
   EXPECT_EQ(bodyString(plain), "plain body");
 
@@ -844,13 +844,13 @@ TEST_F(CacheFixture, EntriesAndTheVaryMapSurviveCloseAndReopen) {
       << "the Vary map did not survive the reopen";
 
   const CacheHit gzipHit = reopened->lookup(
-      reopened->keyFor("GET", url, gzipReq), RAWCACHEMODE_NORMAL, "GET",
+      reopened->keyFor("GET", url, gzipReq), NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET",
       gzipReq);
   ASSERT_EQ(gzipHit.outcome, CacheOutcome::Fresh);
   EXPECT_EQ(bodyString(gzipHit), "gzip-body");
 
   const CacheHit brHit = reopened->lookup(reopened->keyFor("GET", url, brReq),
-                                          RAWCACHEMODE_NORMAL, "GET", brReq);
+                                          NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL, "GET", brReq);
   ASSERT_EQ(brHit.outcome, CacheOutcome::Fresh);
   EXPECT_EQ(bodyString(brHit), "br-body");
 }

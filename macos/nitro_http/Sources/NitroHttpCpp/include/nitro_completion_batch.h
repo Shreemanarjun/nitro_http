@@ -35,6 +35,7 @@
 // the exported <lib>_nitro_post/bind/ack declared in the bridge header).
 #ifdef __cplusplus
 #include <atomic>
+#include <condition_variable>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -45,6 +46,13 @@
 
 class NitroCompletionBatch {
  public:
+  NitroCompletionBatch() {
+    // Steady-state async traffic keeps a small live id/port set; reserving
+    // avoids the first-call rehash allocations on the completion hot path.
+    bound_.reserve(64);
+    coalesced_.reserve(8);
+    ports_.reserve(8);
+  }
   // Single-in-flight completion spin (issue #57; workaround for dart-lang/sdk#53156).
   // A lone @nitroNativeAsync completion otherwise pays a full isolate wake (~15-20µs
   // to reschedule the awaiting isolate). When armed (single in flight, spin enabled)
@@ -184,10 +192,18 @@ class NitroCompletionBatch {
     std::vector<std::pair<int64_t, std::unique_ptr<Owned>>> dropped;
     FreeItem freeItem = nullptr;
     {
-      std::lock_guard<std::mutex> lk(mu_);
+      std::unique_lock<std::mutex> lk(mu_);
       auto c = coalesced_.find(port);
       if (c != coalesced_.end()) freeItem = c->second;
       coalesced_.erase(port);
+      // The in-flight barrier: a thread already inside postItems (or ack's
+      // pending flush) owns a synchronous Dart post. Wait for it to return
+      // before removing the port state or handing the caller a sentinel, so
+      // an owned item can never be posted after the release marker.
+      postCv_.wait(lk, [&] {
+        auto it = ports_.find(port);
+        return it == ports_.end() || it->second.activePosts == 0;
+      });
       auto it = ports_.find(port);
       if (it != ports_.end()) {
         dropped.swap(it->second.pending);
@@ -252,8 +268,18 @@ class NitroCompletionBatch {
         return true;
       }
       st.inFlight = true;
+      if (stream) st.activePosts++;
     }
-    return stream ? postItems(batchPort, {obj}) : postPairs(batchPort, {{idOrPort, obj}});
+    if (!stream) return postPairs(batchPort, {{idOrPort, obj}});
+    const bool posted = postItems(batchPort, {obj});
+    {
+      std::lock_guard<std::mutex> lk(mu_);
+      auto it = ports_.find(batchPort);
+      if (it != ports_.end()) {
+        if (--it->second.activePosts == 0) postCv_.notify_all();
+      }
+    }
+    return posted;
   }
 
   // Dart side, after handling a batch: flush what accumulated, or go idle.
@@ -272,14 +298,25 @@ class NitroCompletionBatch {
       pending.swap(it->second.pending);
       auto c = coalesced_.find(batchPort);
       stream = c != coalesced_.end();
-      if (stream) freeItem = c->second;
+      if (stream) {
+        freeItem = c->second;
+        it->second.activePosts++;
+      }
     }
     if (stream) {
       std::vector<Dart_CObject*> items;
       items.reserve(pending.size());
       for (auto& p : pending) items.push_back(&p.second->obj);
       // A port closed between the post and this flush never takes ownership.
-      if (!postItems(batchPort, items)) freeItems(freeItem, pending);
+      const bool posted = postItems(batchPort, items);
+      {
+        std::lock_guard<std::mutex> lk(mu_);
+        auto it = ports_.find(batchPort);
+        if (it != ports_.end()) {
+          if (--it->second.activePosts == 0) postCv_.notify_all();
+        }
+      }
+      if (!posted) freeItems(freeItem, pending);
       return;
     }
     std::vector<std::pair<int64_t, Dart_CObject*>> pairs;
@@ -291,6 +328,7 @@ class NitroCompletionBatch {
  private:
   struct State {
     bool inFlight = false;
+    int activePosts = 0;
     std::vector<std::pair<int64_t, std::unique_ptr<Owned>>> pending;
   };
 
@@ -365,26 +403,43 @@ class NitroCompletionBatch {
     return dst;
   }
 
+  // Per-thread reusable node/link storage for the flattened post messages.
+  // Posting is synchronous and non-reentrant (Dart_PostCObject copies the
+  // message before returning), so one scratch pair per thread eliminates the
+  // three heap allocations every completion batch used to pay.
+  struct Scratch {
+    std::vector<Dart_CObject> nodes;
+    std::vector<Dart_CObject*> links;
+    void reset(size_t n, size_t l) {
+      nodes.clear();
+      links.clear();
+      nodes.reserve(n);
+      links.reserve(l);
+    }
+  };
+  static Scratch& scratch() {
+    static thread_local Scratch s;
+    return s;
+  }
+
   // A message the caller built itself (an unbound port).
   static bool postFlat(int64_t port, Dart_CObject* message) {
     size_t n = 0, l = 0;
     countNodes(message, &n, &l);
     if (n == 1) return (Dart_PostCObject_DL)(port, message);  // one node has nothing to collide with
-    std::vector<Dart_CObject> nodes;
-    std::vector<Dart_CObject*> links;
-    nodes.reserve(n);
-    links.reserve(l);
-    return (Dart_PostCObject_DL)(port, flatten(message, nodes, links));
+    Scratch& sc = scratch();
+    sc.reset(n, l);
+    return (Dart_PostCObject_DL)(port, flatten(message, sc.nodes, sc.links));
   }
 
   // [id0, obj0, id1, obj1, ...] as one kArray message.
   static bool postPairs(int64_t batchPort, const std::vector<std::pair<int64_t, Dart_CObject*>>& pairs) {
     size_t n = 1 + pairs.size(), l = pairs.size() * 2;
     for (const auto& p : pairs) countNodes(p.second, &n, &l);
-    std::vector<Dart_CObject> nodes;
-    std::vector<Dart_CObject*> links;
-    nodes.reserve(n);
-    links.reserve(l);
+    Scratch& sc = scratch();
+    sc.reset(n, l);
+    auto& nodes = sc.nodes;
+    auto& links = sc.links;
     nodes.emplace_back();  // the array itself; filled in below
     links.resize(pairs.size() * 2);
     for (size_t i = 0; i < pairs.size(); i++) {
@@ -417,14 +472,13 @@ class NitroCompletionBatch {
     batch.value.as_array.values = const_cast<Dart_CObject**>(items.data());
     size_t n = 0, l = 0;
     countNodes(&batch, &n, &l);
-    std::vector<Dart_CObject> nodes;
-    std::vector<Dart_CObject*> links;
-    nodes.reserve(n);
-    links.reserve(l);
-    return (Dart_PostCObject_DL)(port, flatten(&batch, nodes, links));
+    Scratch& sc = scratch();
+    sc.reset(n, l);
+    return (Dart_PostCObject_DL)(port, flatten(&batch, sc.nodes, sc.links));
   }
 
   std::mutex mu_;
+  std::condition_variable postCv_;
   int64_t seq_ = 0;
   std::unordered_map<int64_t, int64_t> bound_;  // id → batch port
   std::unordered_map<int64_t, FreeItem> coalesced_;  // stream port → item free (own batch target)

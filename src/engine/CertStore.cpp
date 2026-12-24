@@ -71,7 +71,7 @@ void emitTlsNotice(const std::string& message) {
 
   RawEvent ev;
   ev.requestId = 0;
-  ev.kind = RawEventKind::RAWEVENTKIND_NOTICE;
+  ev.kind = NITRO_NITRO_HTTP_RAWEVENTKIND_NOTICE;
   ev.a = 0;
   ev.b = 0;
   ev.message = message;
@@ -646,7 +646,7 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
     case RootCaSource::CustomPem: {
       if (!pemHasCertificate(tls.trustedRootsPem)) {
         return EngineError::make(
-            RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+            NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
             "trustedRootsPem contains no PEM certificate block");
       }
       // Borrowed when the caller has an interned copy, which outlives every
@@ -656,7 +656,7 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
       if (!setCaBundleBlob(easy, borrowed ? *stableRootsPem : tls.trustedRootsPem,
                            borrowed)) {
         return EngineError::make(
-            RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+            NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
             "this libcurl predates CURLOPT_CAINFO_BLOB, so a custom PEM trust "
             "store cannot be installed");
       }
@@ -672,7 +672,7 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
       // pin-only mode: curl still enforces CURLOPT_PINNEDPUBLICKEY.
       if (tls.pinnedSpkiSha256.empty() && pinOverride.empty()) {
         return EngineError::make(
-            RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+            NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
             "rootCaSource 'none' removes every trust anchor, so it is only "
             "usable with pinnedSpkiSha256; use TlsSettings.insecure() if you "
             "really want to skip verification");
@@ -685,7 +685,7 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
     }
 
     default:
-      return EngineError::make(RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+      return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
                                "unknown rootCaSource " +
                                    std::to_string(tls.rootCaSource));
   }
@@ -694,14 +694,14 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
 
   if (tls.clientCertPem.empty() && !tls.clientKeyPem.empty()) {
     return EngineError::make(
-        RawErrorKind::RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
+        NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
         "a client private key was supplied without a client certificate");
   }
   if (!tls.clientCertPem.empty()) {
 #if LIBCURL_VERSION_NUM >= 0x074700  // 7.71.0
     if (!pemHasCertificate(tls.clientCertPem)) {
       return EngineError::make(
-          RawErrorKind::RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
+          NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
           "clientCertPem contains no PEM certificate block");
     }
     // A single PEM holding both cert and key is the common export shape, so an
@@ -711,12 +711,12 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
         tls.clientKeyPem.empty() && pemHasPrivateKey(tls.clientCertPem);
     if (tls.clientKeyPem.empty() && !keyInCert) {
       return EngineError::make(
-          RawErrorKind::RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
+          NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
           "clientCertPem carries no private key and clientKeyPem is empty");
     }
     if (!tls.clientKeyPem.empty() && !pemHasPrivateKey(tls.clientKeyPem)) {
       return EngineError::make(
-          RawErrorKind::RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
+          NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
           "clientKeyPem contains no PEM private key block");
     }
 
@@ -726,7 +726,7 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
     certBlob.flags = CURL_BLOB_COPY;
     if (curl_easy_setopt(easy, CURLOPT_SSLCERT_BLOB, &certBlob) != CURLE_OK) {
       return EngineError::make(
-          RawErrorKind::RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
+          NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
           "this TLS backend does not support in-memory client certificates");
     }
     curl_easy_setopt(easy, CURLOPT_SSLCERTTYPE, "PEM");
@@ -738,7 +738,7 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
       keyBlob.flags = CURL_BLOB_COPY;
       if (curl_easy_setopt(easy, CURLOPT_SSLKEY_BLOB, &keyBlob) != CURLE_OK) {
         return EngineError::make(
-            RawErrorKind::RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
+            NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
             "this TLS backend does not support in-memory private keys");
       }
       curl_easy_setopt(easy, CURLOPT_SSLKEYTYPE, "PEM");
@@ -748,7 +748,7 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
     }
 #else
     return EngineError::make(
-        RawErrorKind::RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
+        NITRO_NITRO_HTTP_RAWERRORKIND_CERTIFICATE_CLIENT_AUTH,
         "this libcurl predates CURLOPT_SSLCERT_BLOB, so mTLS material can only "
         "be supplied as a file, which this plugin deliberately does not do");
 #endif
@@ -765,7 +765,7 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
           : buildPinnedKeyString(splitPinList(pinOverride), &pins);
   if (!pinsOk) {
     return EngineError::make(
-        RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+        NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
         "SPKI pin is not base64 of exactly 32 bytes (sha256 digest)");
   }
   if (!pins.empty()) {
@@ -778,14 +778,14 @@ EngineError CertStore::apply(CURL* easy, const RawTlsConfig& tls,
   const long maxVersion = curlTlsVersion(tls.maxTlsVersion, true);
   if (minVersion < 0 || maxVersion < 0) {
     return EngineError::make(
-        RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+        NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
         "unsupported TLS version bounds: min=" +
             std::to_string(tls.minTlsVersion) +
             " max=" + std::to_string(tls.maxTlsVersion) + " (0, 12 or 13)");
   }
   if (tls.minTlsVersion != 0 && tls.maxTlsVersion != 0 &&
       tls.minTlsVersion > tls.maxTlsVersion) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
                              "minTlsVersion is above maxTlsVersion");
   }
   // curl packs the ceiling into the high half of the same option value, so the

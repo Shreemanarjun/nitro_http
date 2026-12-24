@@ -52,7 +52,7 @@ void emitClientNotice(const std::string& message) {
   if (!streamSink().event) return;
   RawEvent ev{};
   ev.requestId = 0;
-  ev.kind = RawEventKind::RAWEVENTKIND_NOTICE;
+  ev.kind = NITRO_NITRO_HTTP_RAWEVENTKIND_NOTICE;
   ev.a = 0;
   ev.b = 0;
   ev.message = message;
@@ -60,9 +60,9 @@ void emitClientNotice(const std::string& message) {
 }
 
 bool proxyModeNeedsUrl(RawProxyMode mode) {
-  return mode == RawProxyMode::RAWPROXYMODE_HTTP ||
-         mode == RawProxyMode::RAWPROXYMODE_SOCKS5 ||
-         mode == RawProxyMode::RAWPROXYMODE_SOCKS5_HOSTNAME;
+  return mode == NITRO_NITRO_HTTP_RAWPROXYMODE_HTTP ||
+         mode == NITRO_NITRO_HTTP_RAWPROXYMODE_SOCKS5 ||
+         mode == NITRO_NITRO_HTTP_RAWPROXYMODE_SOCKS5_HOSTNAME;
 }
 
 /// True when `list` already holds exactly `entries`, in order. Used to avoid
@@ -85,7 +85,7 @@ bool resolveListMatches(const struct curl_slist* list,
 ClientConfig::ClientConfig() {
   // `RawClientConfig` is a plain aggregate: its scalars are uninitialised until
   // Dart configures the client, and a request may legitimately arrive first.
-  raw_.httpVersion = RawHttpVersionPref::RAWHTTPVERSIONPREF_AUTO;
+  raw_.httpVersion = NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_AUTO;
   raw_.connectTimeoutMs = 10000;
   raw_.requestTimeoutMs = 0;
   raw_.idleTimeoutMs = 0;
@@ -99,7 +99,7 @@ ClientConfig::ClientConfig() {
   raw_.tls.minTlsVersion = 0;
   raw_.tls.maxTlsVersion = 0;
 
-  raw_.proxy.mode = RawProxyMode::RAWPROXYMODE_SYSTEM;
+  raw_.proxy.mode = NITRO_NITRO_HTTP_RAWPROXYMODE_SYSTEM;
 
   raw_.cookies.enabled = false;
 
@@ -135,8 +135,8 @@ void ClientConfig::set(const RawClientConfig& cfg) {
           : nullptr;
 
   const bool wantsHttp3 =
-      raw_.httpVersion == RawHttpVersionPref::RAWHTTPVERSIONPREF_HTTP3 ||
-      raw_.httpVersion == RawHttpVersionPref::RAWHTTPVERSIONPREF_HTTP3_ONLY;
+      raw_.httpVersion == NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_HTTP3 ||
+      raw_.httpVersion == NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_HTTP3_ONLY;
   if (wantsHttp3 && !hasHttp3()) {
     emitClientNotice(
         "HTTP/3 was requested but this build of libcurl has no QUIC backend; "
@@ -197,18 +197,18 @@ void ClientConfig::rebuildCaches() {
 
 long ClientConfig::curlHttpVersion() const {
   switch (raw_.httpVersion) {
-    case RawHttpVersionPref::RAWHTTPVERSIONPREF_HTTP11_ONLY:
+    case NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_HTTP11_ONLY:
       return CURL_HTTP_VERSION_1_1;
-    case RawHttpVersionPref::RAWHTTPVERSIONPREF_HTTP2:
+    case NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_HTTP2:
       return CURL_HTTP_VERSION_2TLS;
-    case RawHttpVersionPref::RAWHTTPVERSIONPREF_HTTP2_ONLY:
+    case NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_HTTP2_ONLY:
       return CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE;
-    case RawHttpVersionPref::RAWHTTPVERSIONPREF_HTTP3:
+    case NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_HTTP3:
 #if NITRO_HTTP_HAS_H3_ENUM
       if (hasHttp3()) return CURL_HTTP_VERSION_3;
 #endif
       return CURL_HTTP_VERSION_2TLS;
-    case RawHttpVersionPref::RAWHTTPVERSIONPREF_HTTP3_ONLY:
+    case NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_HTTP3_ONLY:
 #if NITRO_HTTP_HAS_H3ONLY_ENUM
       if (hasHttp3()) return CURL_HTTP_VERSION_3ONLY;
 #endif
@@ -216,7 +216,7 @@ long ClientConfig::curlHttpVersion() const {
       if (hasHttp3()) return CURL_HTTP_VERSION_3;
 #endif
       return CURL_HTTP_VERSION_2TLS;
-    case RawHttpVersionPref::RAWHTTPVERSIONPREF_AUTO:
+    case NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_AUTO:
       break;
   }
   // `2TLS` negotiates h2 over ALPN and stays on 1.1 for cleartext, which is the
@@ -226,7 +226,7 @@ long ClientConfig::curlHttpVersion() const {
 
 EngineError ClientConfig::applyTo(CURL* easy) const {
   if (easy == nullptr) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_ENGINE_ERROR,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR,
                              "applyTo called with a null easy handle");
   }
 
@@ -327,7 +327,7 @@ EngineError ClientConfig::applyTo(CURL* easy) const {
   // preference. Every multiplex-capable preference (auto, http2*, http3*) keeps
   // it; only `http11Only` drops it. This also gives the burst A/B a clean lever:
   // `http11Only` vs `auto` on the same h1 origin isolates the wait's cost.
-  if (raw_.httpVersion != RawHttpVersionPref::RAWHTTPVERSIONPREF_HTTP11_ONLY) {
+  if (raw_.httpVersion != NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_HTTP11_ONLY) {
     curl_easy_setopt(easy, CURLOPT_PIPEWAIT, 1L);
   }
 
@@ -398,25 +398,25 @@ EngineError ClientConfig::applyTo(CURL* easy) const {
 
   const RawProxyConfig& proxy = raw_.proxy;
   if (proxyModeNeedsUrl(proxy.mode) && proxy.url.empty()) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
                              "proxy mode requires a proxy URL");
   }
   switch (proxy.mode) {
-    case RawProxyMode::RAWPROXYMODE_SYSTEM:
+    case NITRO_NITRO_HTTP_RAWPROXYMODE_SYSTEM:
       // Leave curl's `http_proxy` / `ALL_PROXY` environment handling alone.
       break;
-    case RawProxyMode::RAWPROXYMODE_NONE:
+    case NITRO_NITRO_HTTP_RAWPROXYMODE_NONE:
       // An empty proxy overrides the environment, which a null pointer does not.
       curl_easy_setopt(easy, CURLOPT_PROXY, "");
       break;
-    case RawProxyMode::RAWPROXYMODE_HTTP:
-    case RawProxyMode::RAWPROXYMODE_SOCKS5:
-    case RawProxyMode::RAWPROXYMODE_SOCKS5_HOSTNAME: {
+    case NITRO_NITRO_HTTP_RAWPROXYMODE_HTTP:
+    case NITRO_NITRO_HTTP_RAWPROXYMODE_SOCKS5:
+    case NITRO_NITRO_HTTP_RAWPROXYMODE_SOCKS5_HOSTNAME: {
       curl_easy_setopt(easy, CURLOPT_PROXY, proxy.url.c_str());
       long type = CURLPROXY_HTTP;
-      if (proxy.mode == RawProxyMode::RAWPROXYMODE_SOCKS5) {
+      if (proxy.mode == NITRO_NITRO_HTTP_RAWPROXYMODE_SOCKS5) {
         type = CURLPROXY_SOCKS5;
-      } else if (proxy.mode == RawProxyMode::RAWPROXYMODE_SOCKS5_HOSTNAME) {
+      } else if (proxy.mode == NITRO_NITRO_HTTP_RAWPROXYMODE_SOCKS5_HOSTNAME) {
         // Resolve the target host at the proxy — the whole point of using a
         // SOCKS proxy for privacy.
         type = CURLPROXY_SOCKS5_HOSTNAME;

@@ -402,7 +402,7 @@ class RequestTask {
   std::string primaryIp_;
   int64_t primaryPort_ = 0;
   int64_t redirectCount_ = 0;
-  RawHttpVersion version_ = RawHttpVersion::RAWHTTPVERSION_UNKNOWN;
+  RawHttpVersion version_ = NITRO_NITRO_HTTP_RAWHTTPVERSION_UNKNOWN;
   int64_t contentLength_ = -1;
   RawTimings timings_{};
 };

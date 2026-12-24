@@ -100,7 +100,7 @@ RawClientConfig prefetchConfig() {
 
   // Let curl negotiate: ALPN gives HTTP/2 where offered, and a prefetch has no
   // reason to insist on a version the origin may not speak.
-  cfg.httpVersion = RawHttpVersionPref::RAWHTTPVERSIONPREF_AUTO;
+  cfg.httpVersion = NITRO_NITRO_HTTP_RAWHTTPVERSIONPREF_AUTO;
 
   cfg.connectTimeoutMs = 10000;  // a prefetch that cannot connect in 10 s is
                                  // not going to be warm before the user asks
@@ -141,7 +141,7 @@ RawClientConfig prefetchConfig() {
 
   // System proxy: a prefetch on a corporate network must take the same route
   // everything else does, or it will simply fail.
-  cfg.proxy.mode = RawProxyMode::RAWPROXYMODE_SYSTEM;
+  cfg.proxy.mode = NITRO_NITRO_HTTP_RAWPROXYMODE_SYSTEM;
   cfg.proxy.url = "";
   cfg.proxy.username = "";
   cfg.proxy.password = "";

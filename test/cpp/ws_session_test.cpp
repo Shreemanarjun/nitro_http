@@ -86,7 +86,7 @@ TEST_F(WsSessionTest, TheUpgradeSucceedsAndPostsExactlyOneHandshake) {
       Captures::instance().handshakes();
   ASSERT_EQ(handshakes.size(), 1u);
   EXPECT_EQ(handshakes[0].socketId, 7);
-  EXPECT_EQ(handshakes[0].errorKind, RAWERRORKIND_NONE)
+  EXPECT_EQ(handshakes[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE)
       << handshakes[0].errorMessage;
   EXPECT_EQ(handshakes[0].statusCode, 101);
   EXPECT_FALSE(handshakes[0].responseHeaders.empty());
@@ -108,7 +108,7 @@ TEST_F(WsSessionTest, ARefusedUpgradeStillPostsExactlyOneHandshake) {
       Captures::instance().handshakes();
   ASSERT_EQ(handshakes.size(), 1u);
   EXPECT_EQ(handshakes[0].socketId, 8);
-  EXPECT_NE(handshakes[0].errorKind, RAWERRORKIND_NONE)
+  EXPECT_NE(handshakes[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE)
       << "a failed upgrade must still complete the caller's Future";
   session.shutdown();
 }
@@ -436,7 +436,7 @@ TEST_F(WsSessionTest, AnUnsupportedSchemeIsRejectedBeforeAnySocket) {
       Captures::instance().handshakes();
   ASSERT_EQ(handshakes.size(), 1u);
   EXPECT_EQ(handshakes[0].errorKind,
-            RawErrorKind::RAWERRORKIND_UNSUPPORTED_SCHEME);
+            NITRO_NITRO_HTTP_RAWERRORKIND_UNSUPPORTED_SCHEME);
   session.shutdown();
 }
 
@@ -454,8 +454,8 @@ TEST_F(WsSessionTest, ConnectingTwiceOnOneSocketIsRefused) {
   const std::vector<RawWsHandshake> handshakes =
       Captures::instance().handshakes();
   ASSERT_EQ(handshakes.size(), 2u);
-  EXPECT_EQ(handshakes[0].errorKind, RawErrorKind::RAWERRORKIND_NONE);
-  EXPECT_EQ(handshakes[1].errorKind, RawErrorKind::RAWERRORKIND_BAD_REQUEST);
+  EXPECT_EQ(handshakes[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE);
+  EXPECT_EQ(handshakes[1].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST);
   session.shutdown();
 }
 
@@ -470,7 +470,7 @@ TEST_F(WsSessionTest, APeerThatHangsUpMidUpgradeReportsTheDisconnect) {
   const std::vector<RawWsHandshake> handshakes =
       Captures::instance().handshakes();
   ASSERT_EQ(handshakes.size(), 1u);
-  EXPECT_NE(handshakes[0].errorKind, RawErrorKind::RAWERRORKIND_NONE)
+  EXPECT_NE(handshakes[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE)
       << "a connection that dies mid-upgrade is not a successful handshake";
   session.shutdown();
 }
@@ -490,7 +490,7 @@ TEST_F(WsSessionTest, ASilentPeerEndsOnTheConnectDeadline) {
       Captures::instance().handshakes();
   ASSERT_EQ(handshakes.size(), 1u);
   EXPECT_EQ(handshakes[0].errorKind,
-            RawErrorKind::RAWERRORKIND_TIMEOUT_CONNECT);
+            NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_CONNECT);
   session.shutdown();
 }
 
@@ -506,7 +506,7 @@ TEST_F(WsSessionTest, AnOversizedUpgradeResponseIsAProtocolError) {
   const std::vector<RawWsHandshake> handshakes =
       Captures::instance().handshakes();
   ASSERT_EQ(handshakes.size(), 1u);
-  EXPECT_NE(handshakes[0].errorKind, RawErrorKind::RAWERRORKIND_NONE)
+  EXPECT_NE(handshakes[0].errorKind, NITRO_NITRO_HTTP_RAWERRORKIND_NONE)
       << "an unbounded header block must not be accepted";
   session.shutdown();
 }

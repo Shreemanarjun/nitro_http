@@ -104,11 +104,11 @@ void* adoptPayload(uint64_t offer);
 /// combine with native-async (validator E015) and the bare native-async
 /// failure path can only post `kNull`.
 struct EngineError {
-  RawErrorKind kind = RawErrorKind::RAWERRORKIND_NONE;
+  RawErrorKind kind = NITRO_NITRO_HTTP_RAWERRORKIND_NONE;
   std::string message;
   int64_t code = 0;  ///< raw CURLcode, diagnostics only
 
-  bool ok() const { return kind == RawErrorKind::RAWERRORKIND_NONE; }
+  bool ok() const { return kind == NITRO_NITRO_HTTP_RAWERRORKIND_NONE; }
 
   static EngineError none() { return {}; }
   static EngineError make(RawErrorKind k, std::string msg, int64_t c = 0) {

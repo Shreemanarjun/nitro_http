@@ -116,17 +116,17 @@ Blob copyPayload(const void* data, size_t len) {
 RawHttpVersion mapCurlHttpVersion(long v) {
   switch (v) {
     case CURL_HTTP_VERSION_1_0:
-      return RawHttpVersion::RAWHTTPVERSION_HTTP10;
+      return NITRO_NITRO_HTTP_RAWHTTPVERSION_HTTP10;
     case CURL_HTTP_VERSION_1_1:
-      return RawHttpVersion::RAWHTTPVERSION_HTTP11;
+      return NITRO_NITRO_HTTP_RAWHTTPVERSION_HTTP11;
     case CURL_HTTP_VERSION_2_0:
-      return RawHttpVersion::RAWHTTPVERSION_HTTP2;
+      return NITRO_NITRO_HTTP_RAWHTTPVERSION_HTTP2;
 #if LIBCURL_VERSION_NUM >= 0x074200
     case CURL_HTTP_VERSION_3:
-      return RawHttpVersion::RAWHTTPVERSION_HTTP3;
+      return NITRO_NITRO_HTTP_RAWHTTPVERSION_HTTP3;
 #endif
     default:
-      return RawHttpVersion::RAWHTTPVERSION_UNKNOWN;
+      return NITRO_NITRO_HTTP_RAWHTTPVERSION_UNKNOWN;
   }
 }
 
@@ -199,7 +199,7 @@ std::string headerLineName(const std::string& line) {
 /// resolved per-transfer budget, 0 when the caller set none.
 RawErrorKind classifyTimeout(CURL* easy, int64_t effectiveRequestTimeoutMs,
                              int64_t effectiveConnectTimeoutMs) {
-  if (easy == nullptr) return RawErrorKind::RAWERRORKIND_TIMEOUT_REQUEST;
+  if (easy == nullptr) return NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_REQUEST;
 
   const auto micros = [easy](CURLINFO info) -> curl_off_t {
     curl_off_t value = 0;
@@ -231,11 +231,11 @@ RawErrorKind classifyTimeout(CURL* easy, int64_t effectiveRequestTimeoutMs,
   // was left. curl checks deadlines at millisecond granularity, hence the slack.
   if (effectiveConnectTimeoutMs > 0 &&
       elapsedMs + 2 >= effectiveConnectTimeoutMs) {
-    return RawErrorKind::RAWERRORKIND_TIMEOUT_CONNECT;
+    return NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_CONNECT;
   }
   if (effectiveRequestTimeoutMs > 0 &&
       elapsedMs + 2 >= effectiveRequestTimeoutMs) {
-    return RawErrorKind::RAWERRORKIND_TIMEOUT_REQUEST;
+    return NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_REQUEST;
   }
 
   // Neither budget explains it, which means the caller set no connect budget and
@@ -245,9 +245,9 @@ RawErrorKind classifyTimeout(CURL* easy, int64_t effectiveRequestTimeoutMs,
   // `APPCONNECT_TIME` when TLS is, so a zero in either is a connect phase that
   // never finished.
   if (micros(CURLINFO_CONNECT_TIME_T) == 0) {
-    return RawErrorKind::RAWERRORKIND_TIMEOUT_CONNECT;
+    return NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_CONNECT;
   }
-  return RawErrorKind::RAWERRORKIND_TIMEOUT_REQUEST;
+  return NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_REQUEST;
 }
 
 /// How the request body is handed to curl. The three strategies imply three
@@ -257,17 +257,17 @@ RawErrorKind classifyTimeout(CURL* easy, int64_t effectiveRequestTimeoutMs,
 enum class BodyStrategy { NoBody, Fields, Upload };
 
 BodyStrategy chooseBodyStrategy(const RawRequest& req) {
-  if (req.method == RawMethod::RAWMETHOD_HEAD) return BodyStrategy::NoBody;
+  if (req.method == NITRO_NITRO_HTTP_RAWMETHOD_HEAD) return BodyStrategy::NoBody;
   switch (req.bodyKind) {
-    case RawBodyKind::RAWBODYKIND_FILE_PATH:
-    case RawBodyKind::RAWBODYKIND_STREAMED:
+    case NITRO_NITRO_HTTP_RAWBODYKIND_FILE_PATH:
+    case NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED:
       return BodyStrategy::Upload;
-    case RawBodyKind::RAWBODYKIND_BYTES:
+    case NITRO_NITRO_HTTP_RAWBODYKIND_BYTES:
       // A `PUT` with an inline body streams through READFUNCTION so curl frames
       // it as a real upload rather than a form post.
-      return req.method == RawMethod::RAWMETHOD_PUT ? BodyStrategy::Upload
+      return req.method == NITRO_NITRO_HTTP_RAWMETHOD_PUT ? BodyStrategy::Upload
                                                    : BodyStrategy::Fields;
-    case RawBodyKind::RAWBODYKIND_NONE:
+    case NITRO_NITRO_HTTP_RAWBODYKIND_NONE:
       break;
   }
   // A body-carrying verb with no body still needs `Content-Length: 0`; servers
@@ -285,7 +285,7 @@ const char* impliedVerb(BodyStrategy strategy, const RawRequest& req) {
     case BodyStrategy::NoBody:
       break;
   }
-  return req.method == RawMethod::RAWMETHOD_HEAD ? "HEAD" : "GET";
+  return req.method == NITRO_NITRO_HTTP_RAWMETHOD_HEAD ? "HEAD" : "GET";
 }
 
 /// Portable 64-bit file size. `fseeko`/`ftello` are POSIX; MSVC spells them with
@@ -318,7 +318,7 @@ RequestTask::RequestTask(CurlEngine& engine, PendingRequest pending)
   // before setting it up, and from that moment the Dart thread may feed, finish
   // or fail its upload. A direct writer that got in while the request was still
   // queued has already made the pipe (and written to it); adopt that one.
-  if (pending_.req.bodyKind == RawBodyKind::RAWBODYKIND_STREAMED) {
+  if (pending_.req.bodyKind == NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED) {
     pipe_ = pending_.pipe
                 ? std::move(pending_.pipe)
                 : std::make_shared<BodyPipe>(kUploadPipeSoftCapBytes);
@@ -398,7 +398,7 @@ RequestTask::~RequestTask() {
   // Last line of defence for exactly-once completion. Reaching here uncompleted
   // is an engine bug, but a hung Dart Future is worse than a wrong error kind.
   if (!completed_) {
-    completeWithError(EngineError::make(RawErrorKind::RAWERRORKIND_ENGINE_ERROR,
+    completeWithError(EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR,
                                         "request destroyed before completion"));
   }
 
@@ -441,12 +441,12 @@ EngineError RequestTask::prepare(const ClientConfig& config,
   const RawRequestOptions& options = req.options;
 
   if (req.url.empty()) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
                              "request URL is empty");
   }
   const std::string token = wire::methodToken(req);
   if (token.empty()) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
                              "custom method requested without a method token");
   }
   maxResponseBytes_ = config.raw().maxResponseBytes;
@@ -460,19 +460,19 @@ EngineError RequestTask::prepare(const ClientConfig& config,
   if (!req.responseFilePath.empty()) {
     if (pending_.mode != RespMode::Buffered) {
       return EngineError::make(
-          RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+          NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
           "a response file path is only valid on a buffered request");
     }
     responseFile_ = fopen(req.responseFilePath.c_str(), "wb");
     if (responseFile_ == nullptr) {
       return EngineError::make(
-          RawErrorKind::RAWERRORKIND_IO,
+          NITRO_NITRO_HTTP_RAWERRORKIND_IO,
           "cannot open the response body file: " + req.responseFilePath);
     }
   }
-  if (req.bodyKind == RawBodyKind::RAWBODYKIND_FILE_PATH &&
+  if (req.bodyKind == NITRO_NITRO_HTTP_RAWBODYKIND_FILE_PATH &&
       req.bodyFilePath.empty()) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_BAD_REQUEST,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_BAD_REQUEST,
                              "file body requested without a path");
   }
 
@@ -481,7 +481,7 @@ EngineError RequestTask::prepare(const ClientConfig& config,
   // below still applies to a blank handle.
   easy_ = engine_.acquireEasy();
   if (easy_ == nullptr) {
-    return EngineError::make(RawErrorKind::RAWERRORKIND_ENGINE_ERROR,
+    return EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_ENGINE_ERROR,
                              "curl_easy_init failed");
   }
 
@@ -528,12 +528,12 @@ EngineError RequestTask::prepare(const ClientConfig& config,
   // how big something is before deciding to fetch it. The running count in
   // `handleWrite` still guards the bytes that actually arrive, which for a HEAD
   // is none.
-  if (maxResponseBytes_ > 0 && req.method != RawMethod::RAWMETHOD_HEAD) {
+  if (maxResponseBytes_ > 0 && req.method != NITRO_NITRO_HTTP_RAWMETHOD_HEAD) {
     curl_easy_setopt(easy_, CURLOPT_MAXFILESIZE_LARGE,
                      (curl_off_t)maxResponseBytes_);
   }
 
-  if (req.method == RawMethod::RAWMETHOD_HEAD) {
+  if (req.method == NITRO_NITRO_HTTP_RAWMETHOD_HEAD) {
     curl_easy_setopt(easy_, CURLOPT_NOBODY, 1L);
   }
 
@@ -557,11 +557,11 @@ EngineError RequestTask::prepare(const ClientConfig& config,
       break;
     case BodyStrategy::Upload: {
       curl_easy_setopt(easy_, CURLOPT_UPLOAD, 1L);
-      if (req.bodyKind == RawBodyKind::RAWBODYKIND_FILE_PATH) {
+      if (req.bodyKind == NITRO_NITRO_HTTP_RAWBODYKIND_FILE_PATH) {
         uploadFile_ = fopen(req.bodyFilePath.c_str(), "rb");
         if (uploadFile_ == nullptr) {
           return EngineError::make(
-              RawErrorKind::RAWERRORKIND_IO,
+              NITRO_NITRO_HTTP_RAWERRORKIND_IO,
               "cannot open request body file: " + req.bodyFilePath);
         }
         curl_off_t size = 0;
@@ -570,7 +570,7 @@ EngineError RequestTask::prepare(const ClientConfig& config,
           curl_easy_setopt(easy_, CURLOPT_INFILESIZE_LARGE, size);
           uploadBytes = static_cast<int64_t>(size);
         }
-      } else if (req.bodyKind == RawBodyKind::RAWBODYKIND_STREAMED) {
+      } else if (req.bodyKind == NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED) {
         // The pipe was made, and seeded, by the constructor.
         uploadBytes = options.uploadContentLength >= 0
                           ? static_cast<int64_t>(options.uploadContentLength)
@@ -612,7 +612,7 @@ EngineError RequestTask::prepare(const ClientConfig& config,
                                        ? header.name + ";"
                                        : header.name + ": " + header.value);
   }
-  if (req.bodyKind == RawBodyKind::RAWBODYKIND_STREAMED &&
+  if (req.bodyKind == NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED &&
       options.uploadContentLength < 0 &&
       findHeader(req.headers, "Transfer-Encoding") == nullptr &&
       findHeader(req.headers, "Content-Length") == nullptr) {
@@ -621,7 +621,7 @@ EngineError RequestTask::prepare(const ClientConfig& config,
     // bodies themselves, where curl drops this header again.
     appendHeaderLine(&headerList_, "Transfer-Encoding: chunked");
   }
-  if (req.bodyKind != RawBodyKind::RAWBODYKIND_NONE &&
+  if (req.bodyKind != NITRO_NITRO_HTTP_RAWBODYKIND_NONE &&
       findHeader(req.headers, "Expect") == nullptr) {
     // Suppress curl's automatic `Expect: 100-continue`, which it adds by itself
     // once a body is large (observed: not at 128 KiB, yes at 8 MiB). Against a
@@ -672,7 +672,7 @@ EngineError RequestTask::prepare(const ClientConfig& config,
 
   cache_ = cache;
   if (cache_ && config.cacheEnabled() &&
-      options.cacheMode != RawCacheMode::RAWCACHEMODE_NO_STORE) {
+      options.cacheMode != NITRO_NITRO_HTTP_RAWCACHEMODE_NO_STORE) {
     cacheKey_ = cache_->keyFor(token, req.url, req.headers);
   }
 
@@ -687,21 +687,21 @@ void RequestTask::markAttached() { attached_ = true; }
 bool RequestTask::tryServeFromCache(const std::shared_ptr<HttpCache>& cache,
                                     bool afterRevalidation) {
   const RawCacheMode mode = pending_.req.options.cacheMode;
-  const bool onlyIfCached = mode == RawCacheMode::RAWCACHEMODE_ONLY_IF_CACHED;
+  const bool onlyIfCached = mode == NITRO_NITRO_HTTP_RAWCACHEMODE_ONLY_IF_CACHED;
 
   // `onlyIfCached` must never reach the network, so anything short of a fresh
   // hit is a hard miss the caller has to see.
   const auto answerMiss = [this, onlyIfCached]() -> bool {
     if (!onlyIfCached) return false;
     completeWithError(EngineError::make(
-        RawErrorKind::RAWERRORKIND_CACHE_MISS,
+        NITRO_NITRO_HTTP_RAWERRORKIND_CACHE_MISS,
         "no usable cached response and cacheMode is onlyIfCached"));
     return true;
   };
 
   if (!cache || cacheKey_.empty() ||
-      (!afterRevalidation && (mode == RawCacheMode::RAWCACHEMODE_NO_STORE ||
-                              mode == RawCacheMode::RAWCACHEMODE_BYPASS))) {
+      (!afterRevalidation && (mode == NITRO_NITRO_HTTP_RAWCACHEMODE_NO_STORE ||
+                              mode == NITRO_NITRO_HTTP_RAWCACHEMODE_BYPASS))) {
     return answerMiss();
   }
 
@@ -711,7 +711,7 @@ bool RequestTask::tryServeFromCache(const std::shared_ptr<HttpCache>& cache,
   // and to leave its hit/miss counters where the first lookup left them.
   CacheHit hit = cache->lookup(cacheKey_, mode, method, pending_.req.headers,
                                /*afterRevalidation=*/afterRevalidation);
-  if (!afterRevalidation && mode == RawCacheMode::RAWCACHEMODE_REFRESH &&
+  if (!afterRevalidation && mode == NITRO_NITRO_HTTP_RAWCACHEMODE_REFRESH &&
       hit.outcome == CacheOutcome::Fresh) {
     // `refresh` means "ask the origin", so a fresh entry is demoted to a
     // conditional request rather than served.
@@ -760,7 +760,7 @@ bool RequestTask::tryServeFromCache(const std::shared_ptr<HttpCache>& cache,
   statusCode_ = hit.statusCode;
   headers_ = std::move(hit.headers);
   contentLength_ = hit.contentLength;
-  version_ = RawHttpVersion::RAWHTTPVERSION_UNKNOWN;
+  version_ = NITRO_NITRO_HTTP_RAWHTTPVERSION_UNKNOWN;
   redirectCount_ = 0;
   if (afterRevalidation) {
     // A revalidation DID touch the network, so the DNS/connect/TTFB numbers
@@ -777,7 +777,7 @@ bool RequestTask::tryServeFromCache(const std::shared_ptr<HttpCache>& cache,
     headSent_ = true;
     RawResponseHead head{};
     head.requestId = id();
-    head.errorKind = RawErrorKind::RAWERRORKIND_NONE;
+    head.errorKind = NITRO_NITRO_HTTP_RAWERRORKIND_NONE;
     head.engineErrorCode = 0;
     head.statusCode = statusCode_;
   head.reasonPhrase = reasonPhrase_;
@@ -823,7 +823,7 @@ bool RequestTask::tryServeFromCache(const std::shared_ptr<HttpCache>& cache,
   } else {
     RawResponse response{};
     response.requestId = id();
-    response.errorKind = RawErrorKind::RAWERRORKIND_NONE;
+    response.errorKind = NITRO_NITRO_HTTP_RAWERRORKIND_NONE;
     response.engineErrorCode = 0;
     response.statusCode = statusCode_;
     response.reasonPhrase = reasonPhrase_;
@@ -878,14 +878,14 @@ int RequestTask::onProgress(void* self, curl_off_t dlTotal, curl_off_t dlNow,
   if (dlNow != task->lastDlNow_) {
     task->lastDlNow_ = dlNow;
     task->lastProgressMs_ = now;
-    task->emitProgress(RawEventKind::RAWEVENTKIND_DOWNLOAD_PROGRESS,
+    task->emitProgress(NITRO_NITRO_HTTP_RAWEVENTKIND_DOWNLOAD_PROGRESS,
                        static_cast<int64_t>(dlNow),
                        dlTotal > 0 ? static_cast<int64_t>(dlTotal) : -1);
   }
   if (ulNow != task->lastUlNow_) {
     task->lastUlNow_ = ulNow;
     task->lastProgressMs_ = now;
-    task->emitProgress(RawEventKind::RAWEVENTKIND_UPLOAD_PROGRESS,
+    task->emitProgress(NITRO_NITRO_HTTP_RAWEVENTKIND_UPLOAD_PROGRESS,
                        static_cast<int64_t>(ulNow),
                        ulTotal > 0 ? static_cast<int64_t>(ulTotal) : -1);
   }
@@ -967,7 +967,7 @@ void RequestTask::beginContentDecoding() {
 
 void RequestTask::failResponseTooLarge(int64_t limit, int curlCode) {
   completeWithError(EngineError::make(
-      RawErrorKind::RAWERRORKIND_RESPONSE_TOO_LARGE,
+      NITRO_NITRO_HTTP_RAWERRORKIND_RESPONSE_TOO_LARGE,
       "response body exceeds the configured limit of " +
           std::to_string(limit) + " bytes",
       curlCode));
@@ -975,7 +975,7 @@ void RequestTask::failResponseTooLarge(int64_t limit, int curlCode) {
 
 void RequestTask::failContentDecoding() {
   completeWithError(EngineError::make(
-      RawErrorKind::RAWERRORKIND_DECOMPRESSION_FAILURE,
+      NITRO_NITRO_HTTP_RAWERRORKIND_DECOMPRESSION_FAILURE,
       decoder_ ? decoder_->failure() : std::string("content decoding failed")));
 }
 
@@ -992,7 +992,7 @@ void RequestTask::emitHeadIfNeeded() {
   // lets the tee in `handleWrite` see the whole body.
   if (cache_ && !cacheKey_.empty() && !cacheWriter_ && statusCode_ > 0 &&
       !(revalidating_ && statusCode_ == 304) &&
-      pending_.req.options.cacheMode != RawCacheMode::RAWCACHEMODE_NO_STORE) {
+      pending_.req.options.cacheMode != NITRO_NITRO_HTTP_RAWCACHEMODE_NO_STORE) {
     cacheWriter_ = cache_->beginWrite(cacheKey_, statusCode_, headers_,
                                       pending_.req.headers,
                                       wire::methodToken(pending_.req),
@@ -1050,7 +1050,7 @@ void RequestTask::emitHeadIfNeeded() {
 
   RawResponseHead head{};
   head.requestId = id();
-  head.errorKind = RawErrorKind::RAWERRORKIND_NONE;
+  head.errorKind = NITRO_NITRO_HTTP_RAWERRORKIND_NONE;
   head.engineErrorCode = 0;
   head.statusCode = statusCode_;
   head.reasonPhrase = reasonPhrase_;
@@ -1171,7 +1171,7 @@ size_t RequestTask::handleWrite(const char* data, size_t len) {
       if (responseFile_ != nullptr) {
         if (count > 0 && fwrite(bytes, 1, count, responseFile_) != count) {
           completeWithError(EngineError::make(
-              RawErrorKind::RAWERRORKIND_IO,
+              NITRO_NITRO_HTTP_RAWERRORKIND_IO,
               "cannot write the response body to " +
                   pending_.req.responseFilePath));
           return 0;
@@ -1232,7 +1232,7 @@ void RequestTask::emitPayload(Blob payload) {
   chunk.bytes = payload.data;
   chunk.bytesLength = static_cast<int64_t>(len);
   chunk.requestId = id();
-  chunk.kind = RAWCHUNKKIND_DATA;
+  chunk.kind = NITRO_NITRO_HTTP_RAWCHUNKKIND_DATA;
   chunk.aux = 0;
   chunk.owner = static_cast<int64_t>(payload.offer);
 
@@ -1276,7 +1276,7 @@ void RequestTask::emitTerminalChunk(const EngineError& err) {
   chunk.bytes = payload.data;
   chunk.bytesLength = static_cast<int64_t>(len);
   chunk.requestId = id();
-  chunk.kind = err.ok() ? RAWCHUNKKIND_DONE : RAWCHUNKKIND_ERROR;
+  chunk.kind = err.ok() ? NITRO_NITRO_HTTP_RAWCHUNKKIND_DONE : NITRO_NITRO_HTTP_RAWCHUNKKIND_ERROR;
   chunk.aux = err.ok() ? 0 : static_cast<int64_t>(err.kind);
 
   arena_.track(emittedSeq_, payload);
@@ -1312,11 +1312,11 @@ size_t RequestTask::handleRead(char* dst, size_t capacity) {
   lastActivityMs_ = monotonicMs();
 
   switch (pending_.req.bodyKind) {
-    case RawBodyKind::RAWBODYKIND_FILE_PATH:
+    case NITRO_NITRO_HTTP_RAWBODYKIND_FILE_PATH:
       if (uploadFile_ == nullptr) return CURL_READFUNC_ABORT;
       return fread(dst, 1, capacity, uploadFile_);
 
-    case RawBodyKind::RAWBODYKIND_BYTES: {
+    case NITRO_NITRO_HTTP_RAWBODYKIND_BYTES: {
       const size_t remaining = pending_.body.size() - readOffset_;
       const size_t n = remaining < capacity ? remaining : capacity;
       if (n > 0) {
@@ -1326,11 +1326,11 @@ size_t RequestTask::handleRead(char* dst, size_t capacity) {
       return n;
     }
 
-    case RawBodyKind::RAWBODYKIND_STREAMED: {
+    case NITRO_NITRO_HTTP_RAWBODYKIND_STREAMED: {
       if (!pipe_) return 0;
       const size_t n = pipe_->pull(reinterpret_cast<uint8_t*>(dst), capacity);
       if (pipe_->consumeDrainSignal()) {
-        emitProgress(RawEventKind::RAWEVENTKIND_UPLOAD_DRAIN,
+        emitProgress(NITRO_NITRO_HTTP_RAWEVENTKIND_UPLOAD_DRAIN,
                      static_cast<int64_t>(pipe_->buffered()),
                      static_cast<int64_t>(pipe_->softCapacity()));
       }
@@ -1346,7 +1346,7 @@ size_t RequestTask::handleRead(char* dst, size_t capacity) {
       return n;
     }
 
-    case RawBodyKind::RAWBODYKIND_NONE:
+    case NITRO_NITRO_HTTP_RAWBODYKIND_NONE:
       break;
   }
   return 0;
@@ -1397,7 +1397,7 @@ void RequestTask::completeWithIdleTimeout() {
   // `CURLE_OPERATION_TIMEDOUT` rather than 0: the engine code a caller reads is
   // the CURLcode curl would have reported had it been able to see the stall.
   completeWithError(EngineError::make(
-      RawErrorKind::RAWERRORKIND_TIMEOUT_IDLE,
+      NITRO_NITRO_HTTP_RAWERRORKIND_TIMEOUT_IDLE,
       "no data received for " + std::to_string(idleTimeoutMs_) + " ms",
       CURLE_OPERATION_TIMEDOUT));
 }
@@ -1483,7 +1483,7 @@ void RequestTask::finish(int curlCode) {
   collectTimings(&timings_);
 
   if (cancelRequested()) {
-    completeWithError(EngineError::make(RawErrorKind::RAWERRORKIND_CANCELLED,
+    completeWithError(EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_CANCELLED,
                                         cancelledMessage(cancelReason()),
                                         curlCode));
     return;
@@ -1492,7 +1492,7 @@ void RequestTask::finish(int curlCode) {
   // An aborted read function reports itself as a generic callback abort; the
   // upload's own failure message is far more useful than that.
   if (pipe_ && pipe_->failed()) {
-    completeWithError(EngineError::make(RawErrorKind::RAWERRORKIND_SEND_FAILURE,
+    completeWithError(EngineError::make(NITRO_NITRO_HTTP_RAWERRORKIND_SEND_FAILURE,
                                         pipe_->failureMessage(), curlCode));
     return;
   }
@@ -1533,7 +1533,7 @@ void RequestTask::finish(int curlCode) {
     }
     // `normal` rather than the caller's original mode: the conditional request
     // already happened, so the re-read must not trigger another one.
-    pending_.req.options.cacheMode = RawCacheMode::RAWCACHEMODE_NORMAL;
+    pending_.req.options.cacheMode = NITRO_NITRO_HTTP_RAWCACHEMODE_NORMAL;
     if (tryServeFromCache(cache_, /*afterRevalidation=*/true)) return;
     // Only reachable when the entry genuinely vanished between the conditional
     // request and now — eviction, or a concurrent clear(). Falling through hands
@@ -1580,13 +1580,13 @@ void RequestTask::finish(int curlCode) {
     curl_off_t sent = 0;
     curl_easy_getinfo(easy_, CURLINFO_SIZE_UPLOAD_T, &sent);
     if (sent > 0) {
-      emitProgress(RawEventKind::RAWEVENTKIND_UPLOAD_PROGRESS,
+      emitProgress(NITRO_NITRO_HTTP_RAWEVENTKIND_UPLOAD_PROGRESS,
                    static_cast<int64_t>(sent), static_cast<int64_t>(sent));
     }
 
     curl_off_t received = 0;
     curl_easy_getinfo(easy_, CURLINFO_SIZE_DOWNLOAD_T, &received);
-    emitProgress(RawEventKind::RAWEVENTKIND_DOWNLOAD_PROGRESS,
+    emitProgress(NITRO_NITRO_HTTP_RAWEVENTKIND_DOWNLOAD_PROGRESS,
                  static_cast<int64_t>(received),
                  static_cast<int64_t>(received));
   }
@@ -1600,7 +1600,7 @@ void RequestTask::finish(int curlCode) {
 
   RawResponse response{};
   response.requestId = id();
-  response.errorKind = RawErrorKind::RAWERRORKIND_NONE;
+  response.errorKind = NITRO_NITRO_HTTP_RAWERRORKIND_NONE;
   response.engineErrorCode = 0;
   response.statusCode = statusCode_;
   response.reasonPhrase = std::move(reasonPhrase_);

@@ -30,15 +30,13 @@ environment:
   # The floor of `nitro` itself (and of `ffi`, which it needs), so Flutter 3.29
   # and newer, and DartNative, can resolve it.
   sdk: ^3.7.0
-  flutter: '>=3.3.0'
+  flutter: '>=3.29.0'
 
 dependencies:
-  flutter:
-    sdk: flutter
   # Only reached from `package:nitro_http/dio.dart`; the main barrel never
   # imports it, so an app that does not use the adapter tree-shakes it away.
   dio: ^5.7.0
-  nitro: ^0.9.3
+  nitro: ^1.0.0
   # Both are tiny and pure Dart. `http` backs the `package:http` Client
   # adapter and `web_socket` the official WebSocket interface, so consumers
   # can swap nitro_http in without rewriting call sites.
@@ -49,9 +47,9 @@ dependencies:
 
 dev_dependencies:
   stream_channel: ^2.1.2
-  flutter_lints: ^6.0.0
+  lints: ^6.0.0
   build_runner: ^2.4.0
-  nitro_generator: ^0.9.3
+  nitro_generator: ^1.0.0
   test: ^1.25.0
   # A local HTTP + WebSocket server for the engine's end-to-end tests, so the
   # suite never depends on the public internet.

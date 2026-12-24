@@ -429,7 +429,13 @@ EngineError ClientConfig::applyTo(CURL* easy) const {
       break;
     }
   }
-  if (!proxy.noProxyHosts.empty()) {
+  const bool explicitProxy =
+      proxy.mode == NITRO_NITRO_HTTP_RAWPROXYMODE_HTTP ||
+      proxy.mode == NITRO_NITRO_HTTP_RAWPROXYMODE_SOCKS5 ||
+      proxy.mode == NITRO_NITRO_HTTP_RAWPROXYMODE_SOCKS5_HOSTNAME;
+  // An explicit proxy owns the bypass list: set NOPROXY even when it is empty
+  // so an ambient NO_PROXY/no_proxy cannot silently route the request direct.
+  if (explicitProxy || !proxy.noProxyHosts.empty()) {
     curl_easy_setopt(easy, CURLOPT_NOPROXY, proxy.noProxyHosts.c_str());
   }
 

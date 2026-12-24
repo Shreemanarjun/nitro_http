@@ -1,3 +1,19 @@
+## 0.0.11
+
+### Added
+
+* **DartNative support:** `nitro_http` is now a pure-Dart core with no Flutter dependency and runs in DartNative apps on Android and iOS (Swift Package Manager and CMake). The companion `nitro_http_dartnative` 0.0.11 wrapper re-exports this release unchanged for dartpub.dev.
+
+### Changed
+
+* Upgraded to `nitro` 1.0.0 and `nitro_generator` 1.0.0; regenerated every native and web bridge and updated the C++ engine and tests for Nitro 1.0 module-scoped enum names.
+* Lowered the Dart floor to `^3.7.0` and the Flutter floor to `>=3.29.0`.
+
+### Fixed
+
+* **Web on dart2js:** regenerated with `nitro_generator` 1.0.1 so packed instance ids stay within JavaScript's exact 53-bit integer range, preventing rounded ids from failing bridge calls with `NotInitialized`.
+* **Explicit proxies ignore ambient bypass lists:** a manual HTTP/SOCKS5 proxy now always sets libcurl's `NOPROXY` (empty when no exemptions), so an inherited `NO_PROXY`/`no_proxy` containing the origin cannot silently route the request direct.
+
 ## 0.0.10
 
 ### Changed

@@ -1,3 +1,9 @@
+## 0.0.11
+
+* Ships [nitro_http 0.0.11](https://pub.dev/packages/nitro_http/changelog):
+  Nitro 1.0.0, pure-Dart core with DartNative Android/iOS support, and the
+  dart2js instance-id fix.
+
 ## 0.0.10
 
 * Ships [nitro_http 0.0.10](https://pub.dev/packages/nitro_http/changelog):

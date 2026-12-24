@@ -141,7 +141,7 @@ dependencies:
   dartnative_ios: ^1.0.0
   dartnative_android: ^1.0.0
   nitro: ^1.0.0
-  nitro_http: ^0.0.10
+  nitro_http: ^0.0.11
 ```
 
 Run `dn pub get`. `nitro_http` ships no Flutter plugin class: the C++ engine is

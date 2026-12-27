@@ -1,4 +1,4 @@
-## Unreleased
+## 0.0.12
 
 - Upgraded to Nitro 1.1.0 (`nitro` / `nitro_generator` / `nitro_annotations` 1.1.0), regenerated every bridge and refreshed the vendored runtime headers (shared Dart bridge bootstrap, lazy Swift/Kotlin registration, packed-53 instance-id layout).
 

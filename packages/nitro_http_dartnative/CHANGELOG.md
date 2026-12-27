@@ -1,3 +1,9 @@
+## 0.0.12
+
+* Ships [nitro_http 0.0.12](https://pub.dev/packages/nitro_http/changelog):
+  Nitro 1.1.0 bridge regeneration (shared Dart bridge bootstrap, lazy
+  Swift/Kotlin registration, packed-53 instance-id layout).
+
 ## 0.0.11
 
 * Ships [nitro_http 0.0.11](https://pub.dev/packages/nitro_http/changelog):

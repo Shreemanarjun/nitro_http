@@ -140,7 +140,7 @@ dependencies:
   dartnative: ^1.0.0
   dartnative_ios: ^1.0.0
   dartnative_android: ^1.0.0
-  nitro: ^1.0.0
+  nitro: ^1.1.0
   nitro_http: ^0.0.11
 ```
 
